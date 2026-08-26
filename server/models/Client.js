@@ -1,5 +1,15 @@
 const mongoose = require("mongoose");
 
+const partnerSchema = new mongoose.Schema(
+  {
+    name: { type: String, trim: true, default: "" },
+    phone: { type: String, trim: true, default: "" },
+    email: { type: String, trim: true, lowercase: true, default: "" },
+    address: { type: String, trim: true, default: "" },
+  },
+  { _id: false }
+);
+
 const clientSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
@@ -12,6 +22,7 @@ const clientSchema = new mongoose.Schema(
     contactPerson: { type: String, trim: true, default: "" },
     email: { type: String, trim: true, lowercase: true, default: "" },
     phone: { type: String, trim: true, default: "" },
+    partners: { type: [partnerSchema], default: [] },
     pan: { type: String, trim: true, uppercase: true, default: "" },
     gstin: { type: String, trim: true, uppercase: true, default: "" },
     address: { type: String, trim: true, default: "" },

@@ -54,7 +54,7 @@ const PageHeader = styled.div`
   }
   p {
     margin: 0;
-    color: #33425e;
+    color: #000000;
     font-size: 0.78rem;
   }
 
@@ -72,7 +72,7 @@ const PageHeader = styled.div`
     }
 
     p {
-      color: #33425e;
+      color: #000000;
       font-size: 0.9rem;
       line-height: 1.35;
     }
@@ -472,6 +472,7 @@ const Table = styled.table`
     text-align: center;
     color: #26395d;
     font-weight: 800;
+    font-weight: 700 !important;
     font-size: 0.58rem;
     text-transform: uppercase;
     letter-spacing: 0;
@@ -525,6 +526,7 @@ const DesktopClientName = styled.span`
   overflow: hidden;
   color: #0d2244;
   font-weight: 900;
+  font-weight: 700 !important;
   white-space: normal;
 `;
 const DesktopMutedCell = styled.span`
@@ -701,6 +703,78 @@ const Field = styled.label`
 const FullField = styled(Field)`
   grid-column: 1/-1;
 `;
+const PartnerSection = styled.div`
+  grid-column: 1/-1;
+  display: grid;
+  gap: 10px;
+
+  h4 {
+    margin: 0;
+    color: #0d2244;
+    font-size: 0.78rem;
+    font-weight: 600 !important;
+  }
+`;
+const PartnerGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (max-width: 700px) {
+    grid-template-columns: 1fr;
+  }
+`;
+const PartnerCard = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(13, 34, 68, 0.1);
+  border-radius: 8px;
+  background: #f9fbff;
+
+  ${FullField} {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 520px) {
+    grid-template-columns: 1fr;
+  }
+`;
+const PartnerHeader = styled.div`
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #0d2244;
+  font-size: 0.74rem;
+  font-weight: 600 !important;
+
+  button {
+    height: 28px;
+    padding: 0 9px;
+    border: 1px solid rgba(180, 35, 24, 0.22);
+    border-radius: 7px;
+    background: #fff;
+    color: #b42318;
+    font: inherit;
+    font-size: 0.66rem;
+    cursor: pointer;
+  }
+`;
+const AddPartnerBtn = styled.button`
+  width: max-content;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(2, 84, 160, 0.22);
+  border-radius: 7px;
+  background: #ffffff;
+  color: #0254a0;
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+`;
 const ModalActions = styled.div`
   grid-column: 1/-1;
   display: flex;
@@ -819,6 +893,7 @@ const InfoItem = styled.div`
   strong {
     color: #33425e;
     font-size: 0.68rem;
+    font-weight: 600 !important;
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
@@ -836,7 +911,7 @@ const InfoItem = styled.div`
     strong {
       color: #33425e;
       font-size: 0.62rem;
-      font-weight: 800;
+      font-weight: 600 !important;
       letter-spacing: 0.02em;
     }
 
@@ -1322,6 +1397,9 @@ const initialForm = {
   contactPerson: "",
   email: "",
   phone: "",
+  partners: [
+    { name: "", phone: "", email: "", address: "" },
+  ],
   pan: "",
   gstin: "",
   address: "",
@@ -1416,6 +1494,36 @@ const formatCurrency = (value) =>
     currency: "INR",
     maximumFractionDigits: 0,
   });
+const uppercaseCompany = (value) => String(value || "").toUpperCase();
+const blankPartner = { name: "", phone: "", email: "", address: "" };
+const partnerList = (partners = []) => {
+  const list = partners.length ? partners : [blankPartner];
+  return list.map((partner) => ({ ...blankPartner, ...(partner || {}) }));
+};
+const clientToForm = (client = {}) => ({
+  ...initialForm,
+  ...client,
+  companyName: uppercaseCompany(client.companyName),
+  partners: partnerList(client.partners),
+});
+const normalizeClientForm = (form) => {
+  const partners = partnerList(form.partners);
+  if (form.clientType !== "Partnership") return { ...form, partners: [] };
+  const primaryPartner = partners[0] || partners.find((partner) => partner.name || partner.phone || partner.email || partner.address);
+  return {
+    ...form,
+    partners,
+    phone: primaryPartner?.phone || "",
+    email: primaryPartner?.email || "",
+    contactPerson: primaryPartner?.name || "",
+  };
+};
+const clientPhone = (client) => client.phone || client.partners?.find((partner) => partner.phone)?.phone || "";
+const clientEmail = (client) => client.email || client.partners?.find((partner) => partner.email)?.email || "";
+const clientAddress = (client) =>
+  client.clientType === "Partnership"
+    ? client.partners?.find((partner) => partner.address)?.address || client.address || ""
+    : client.address || client.partners?.find((partner) => partner.address)?.address || "";
 const clientInitials = (client) =>
   (client.companyName || client.name || "C")
     .split(/\s+/)
@@ -1446,6 +1554,82 @@ const taskMetricRows = (task) => {
     { label: "Last Comment", value: lastComment?.text || "-", icon: faCommentDots },
   ];
 };
+
+function PartnershipFields({ form, setForm }) {
+  if (form.clientType !== "Partnership") return null;
+  const partners = partnerList(form.partners);
+  const updatePartner = (index, field, value) => {
+    setForm({
+      ...form,
+      partners: partners.map((partner, partnerIndex) =>
+        partnerIndex === index ? { ...partner, [field]: value } : partner,
+      ),
+    });
+  };
+  const addPartner = () => {
+    setForm({ ...form, partners: [...partners, { ...blankPartner }] });
+  };
+  const removePartner = (index) => {
+    const nextPartners = partners.filter((_, partnerIndex) => partnerIndex !== index);
+    setForm({ ...form, partners: nextPartners.length ? nextPartners : [{ ...blankPartner }] });
+  };
+
+  return (
+    <PartnerSection>
+      <h4>Partner Details</h4>
+      <PartnerGrid>
+        {partners.map((partner, index) => (
+          <PartnerCard key={index}>
+            <PartnerHeader>
+              <span>Partner {index + 1}</span>
+              {partners.length > 1 && (
+                <button type="button" onClick={() => removePartner(index)}>
+                  Remove
+                </button>
+              )}
+            </PartnerHeader>
+            <Field>
+              Name
+              <input
+                placeholder="Partner name"
+                value={partner.name}
+                onChange={(e) => updatePartner(index, "name", e.target.value)}
+              />
+            </Field>
+            <Field>
+              Mobile Number
+              <input
+                placeholder="+91 98765 43210"
+                value={partner.phone}
+                onChange={(e) => updatePartner(index, "phone", e.target.value)}
+              />
+            </Field>
+            <Field>
+              Email Address
+              <input
+                type="email"
+                placeholder="partner@example.com"
+                value={partner.email}
+                onChange={(e) => updatePartner(index, "email", e.target.value)}
+              />
+            </Field>
+            <FullField>
+              Address
+              <textarea
+                placeholder="Partner address"
+                value={partner.address}
+                onChange={(e) => updatePartner(index, "address", e.target.value)}
+              />
+            </FullField>
+          </PartnerCard>
+        ))}
+      </PartnerGrid>
+      <AddPartnerBtn type="button" onClick={addPartner}>
+        + Add Partner
+      </AddPartnerBtn>
+    </PartnerSection>
+  );
+}
 
 function ClientDetail({ canEditClient }) {
   const { admin } = useAuth();
@@ -1489,7 +1673,7 @@ function ClientDetail({ canEditClient }) {
     const res = await api.get(`/clients/${id}`);
     if (res.success) {
       setClient(res.client);
-      setForm({ ...initialForm, ...res.client });
+      setForm(clientToForm(res.client));
     } else {
       toast.error(res.message || "Unable to load client");
     }
@@ -1530,11 +1714,11 @@ function ClientDetail({ canEditClient }) {
   const saveProfile = async (event) => {
     event.preventDefault();
     setSaving(true);
-    const res = await api.patch(`/clients/${id}`, form);
+    const res = await api.patch(`/clients/${id}`, normalizeClientForm(form));
     setSaving(false);
     if (res.success) {
       setClient(res.client);
-      setForm({ ...initialForm, ...res.client });
+      setForm(clientToForm(res.client));
       setEditingProfile(false);
       toast.success("Client profile updated");
     } else {
@@ -1876,9 +2060,9 @@ function ClientDetail({ canEditClient }) {
       </BackLink>
       <PageHeader>
         <div>
-          <h2>{client.companyName || client.name}</h2>
+          <h2>{uppercaseCompany(client.companyName) || client.name}</h2>
           <p>
-            {client.name || "-"} {client.phone ? ` | ${client.phone}` : ""}
+            {client.name || "-"} {clientPhone(client) ? ` | ${clientPhone(client)}` : ""}
           </p>
         </div>
         <Badge $status={client.status}>{client.status}</Badge>
@@ -1922,31 +2106,60 @@ function ClientDetail({ canEditClient }) {
                     placeholder="Mehta Traders Pvt Ltd"
                     value={form.companyName}
                     onChange={(e) =>
-                      setForm({ ...form, companyName: e.target.value })
+                      setForm({ ...form, companyName: uppercaseCompany(e.target.value) })
                     }
                   />
                 </Field>
                 <Field>
-                  Phone Number
-                  <input
-                    placeholder="+91 98765 43210"
-                    value={form.phone}
+                  Client Type
+                  <select
+                    value={form.clientType}
                     onChange={(e) =>
-                      setForm({ ...form, phone: e.target.value })
+                      setForm({
+                        ...form,
+                        clientType: e.target.value,
+                        partners: partnerList(form.partners),
+                      })
                     }
-                  />
+                  >
+                    {[
+                      "Individual",
+                      "Proprietorship",
+                      "Partnership",
+                      "LLP",
+                      "Company",
+                      "Trust",
+                      "Other",
+                    ].map((item) => (
+                      <option key={item}>{item}</option>
+                    ))}
+                  </select>
                 </Field>
-                <Field>
-                  Email
-                  <input
-                    type="email"
-                    placeholder="rahul.mehta@example.com"
-                    value={form.email}
-                    onChange={(e) =>
-                      setForm({ ...form, email: e.target.value })
-                    }
-                  />
-                </Field>
+                {form.clientType !== "Partnership" && (
+                  <>
+                    <Field>
+                      Phone Number
+                      <input
+                        placeholder="+91 98765 43210"
+                        value={form.phone}
+                        onChange={(e) =>
+                          setForm({ ...form, phone: e.target.value })
+                        }
+                      />
+                    </Field>
+                    <Field>
+                      Email
+                      <input
+                        type="email"
+                        placeholder="rahul.mehta@example.com"
+                        value={form.email}
+                        onChange={(e) =>
+                          setForm({ ...form, email: e.target.value })
+                        }
+                      />
+                    </Field>
+                  </>
+                )}
                 <Field>
                   PAN Number
                   <input
@@ -1966,27 +2179,6 @@ function ClientDetail({ canEditClient }) {
                       setForm({ ...form, gstin: e.target.value.toUpperCase() })
                     }
                   />
-                </Field>
-                <Field>
-                  Client Type
-                  <select
-                    value={form.clientType}
-                    onChange={(e) =>
-                      setForm({ ...form, clientType: e.target.value })
-                    }
-                  >
-                    {[
-                      "Individual",
-                      "Proprietorship",
-                      "Partnership",
-                      "LLP",
-                      "Company",
-                      "Trust",
-                      "Other",
-                    ].map((item) => (
-                      <option key={item}>{item}</option>
-                    ))}
-                  </select>
                 </Field>
                 <Field>
                   Service
@@ -2013,26 +2205,31 @@ function ClientDetail({ canEditClient }) {
                     )}
                   </select>
                 </Field>
-                <Field>
-                  Contact Person
-                  <input
-                    placeholder="Priya Mehta"
-                    value={form.contactPerson}
-                    onChange={(e) =>
-                      setForm({ ...form, contactPerson: e.target.value })
-                    }
-                  />
-                </Field>
-                <FullField>
-                  Address
-                  <textarea
-                    placeholder="123 MG Road, Connaught Place, New Delhi"
-                    value={form.address}
-                    onChange={(e) =>
-                      setForm({ ...form, address: e.target.value })
-                    }
-                  />
-                </FullField>
+                {form.clientType !== "Partnership" && (
+                  <Field>
+                    Contact Person
+                    <input
+                      placeholder="Priya Mehta"
+                      value={form.contactPerson}
+                      onChange={(e) =>
+                        setForm({ ...form, contactPerson: e.target.value })
+                      }
+                    />
+                  </Field>
+                )}
+                <PartnershipFields form={form} setForm={setForm} />
+                {form.clientType !== "Partnership" && (
+                  <FullField>
+                    Address
+                    <textarea
+                      placeholder="123 MG Road, Connaught Place, New Delhi"
+                      value={form.address}
+                      onChange={(e) =>
+                        setForm({ ...form, address: e.target.value })
+                      }
+                    />
+                  </FullField>
+                )}
                 <FullField>
                   Notes
                   <textarea
@@ -2048,7 +2245,7 @@ function ClientDetail({ canEditClient }) {
                 <SecondaryBtn
                   type="button"
                   onClick={() => {
-                    setForm({ ...initialForm, ...client });
+                    setForm(clientToForm(client));
                     setEditingProfile(false);
                   }}
                 >
@@ -2064,15 +2261,15 @@ function ClientDetail({ canEditClient }) {
               <ProfileGrid>
                 {[
                   ["Name", client.name],
-                  ["Company", client.companyName],
-                  ["Phone", client.phone],
-                  ["Email", client.email],
+                  ["Company", uppercaseCompany(client.companyName)],
+                  ["Phone", clientPhone(client)],
+                  ["Email", clientEmail(client)],
                   ["PAN", client.pan],
                   ["GST", client.gstin],
                   ["Client Type", client.clientType],
                   ["Service", client.service],
                   ["Contact Person", client.contactPerson],
-                  ["Address", client.address],
+                  ["Address", client.clientType === "Partnership" ? clientAddress(client) : client.address],
                   ["Notes", client.notes],
                 ].map(([label, value]) => (
                   <InfoItem
@@ -2085,6 +2282,28 @@ function ClientDetail({ canEditClient }) {
                   </InfoItem>
                 ))}
               </ProfileGrid>
+              {client.clientType === "Partnership" && (
+                <PartnerSection style={{ marginTop: 16 }}>
+                  <h4>Partner Details</h4>
+                  <PartnerGrid>
+                    {partnerList(client.partners).filter((partner) => partner.name || partner.phone || partner.email || partner.address).map((partner, index) => (
+                      <PartnerCard key={index}>
+                        {[
+                          [`Partner ${index + 1} Name`, partner.name],
+                          ["Mobile", partner.phone],
+                          ["Email", partner.email],
+                          ["Address", partner.address],
+                        ].map(([label, value]) => (
+                          <InfoItem key={label} $full={label === "Address"}>
+                            <strong>{label}</strong>
+                            <span>{value || "-"}</span>
+                          </InfoItem>
+                        ))}
+                      </PartnerCard>
+                    ))}
+                  </PartnerGrid>
+                </PartnerSection>
+              )}
               {canEditClient && (
                 <ModalActions>
                   <ProfileEditBtn
@@ -3286,13 +3505,13 @@ export default function ClientManagement() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm(initialForm);
+    setForm(clientToForm());
     setModalOpen(true);
   };
 
   const openEdit = (client) => {
     setEditing(client);
-    setForm({ ...initialForm, ...client });
+    setForm(clientToForm(client));
     setModalOpen(true);
   };
 
@@ -3300,8 +3519,8 @@ export default function ClientManagement() {
     event.preventDefault();
     setSaving(true);
     const res = editing
-      ? await api.patch(`/clients/${editing.id}`, form)
-      : await api.post("/clients", form);
+      ? await api.patch(`/clients/${editing.id}`, normalizeClientForm(form))
+      : await api.post("/clients", normalizeClientForm(form));
     setSaving(false);
     if (res.success) {
       toast.success(editing ? "Client updated" : "Client added");
@@ -3441,7 +3660,7 @@ export default function ClientManagement() {
                       <FontAwesomeIcon icon={faBuildingColumns} />
                     </MobileClientLogo>
                     <MobileClientTitle>
-                      <h3>{client.companyName || client.name || "Unnamed Client"}</h3>
+                      <h3>{uppercaseCompany(client.companyName) || client.name || "Unnamed Client"}</h3>
                       <p>
                         <FontAwesomeIcon icon={faUsers} />
                         {client.name || client.companyName || "-"}
@@ -3452,11 +3671,11 @@ export default function ClientManagement() {
                   <MobileClientDetails>
                     <MobileClientMeta>
                       <FontAwesomeIcon icon={faPhone} />
-                      <span>{client.phone || "-"}</span>
+                      <span>{clientPhone(client) || "-"}</span>
                     </MobileClientMeta>
                     <MobileClientMeta>
                       <FontAwesomeIcon icon={faEnvelope} />
-                      <span>{client.email || "-"}</span>
+                      <span>{clientEmail(client) || "-"}</span>
                     </MobileClientMeta>
                     <MobileClientMeta>
                       <FontAwesomeIcon icon={faIdCard} />
@@ -3468,7 +3687,7 @@ export default function ClientManagement() {
                     </MobileClientMeta>
                     <MobileAddress>
                       <FontAwesomeIcon icon={faLocationDot} />
-                      <span>{client.address || "-"}</span>
+                      <span>{clientAddress(client) || "-"}</span>
                     </MobileAddress>
                   </MobileClientDetails>
                   <MobileBillingMiniGrid>
@@ -3620,8 +3839,8 @@ export default function ClientManagement() {
                         <DesktopClientAvatar $bg={avatarColors[index % avatarColors.length]}>
                           {clientInitials(client)}
                         </DesktopClientAvatar>
-                        <DesktopClientName title={client.companyName || client.name || "Unnamed Client"}>
-                          {client.companyName || client.name || "Unnamed Client"}
+                        <DesktopClientName title={uppercaseCompany(client.companyName) || client.name || "Unnamed Client"}>
+                          {uppercaseCompany(client.companyName) || client.name || "Unnamed Client"}
                         </DesktopClientName>
                       </DesktopClientCell>
                     </td>
@@ -3630,16 +3849,16 @@ export default function ClientManagement() {
                         {client.name || client.contactPerson || "-"}
                       </DesktopMutedCell>
                     </td>
-                    <td>{client.phone || "-"}</td>
+                    <td>{clientPhone(client) || "-"}</td>
                     <td>
-                      <DesktopEmail $width="190px" title={client.email || "-"}>
-                        {client.email || "-"}
+                      <DesktopEmail $width="190px" title={clientEmail(client) || "-"}>
+                        {clientEmail(client) || "-"}
                       </DesktopEmail>
                     </td>
                     <td>{client.gstin || "-"}</td>
                     <td>
-                      <DesktopMutedCell $width="210px" title={client.address || "-"}>
-                        {client.address || "-"}
+                      <DesktopMutedCell $width="210px" title={clientAddress(client) || "-"}>
+                        {clientAddress(client) || "-"}
                       </DesktopMutedCell>
                     </td>
                     <td>
@@ -3698,27 +3917,56 @@ export default function ClientManagement() {
                   placeholder="Mehta Traders Pvt Ltd"
                   value={form.companyName}
                   onChange={(e) =>
-                    setForm({ ...form, companyName: e.target.value })
+                    setForm({ ...form, companyName: uppercaseCompany(e.target.value) })
                   }
                 />
               </Field>
               <Field>
-                Phone Number
-                <input
-                  placeholder="+91 98765 43210"
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                />
+                Client Type
+                <select
+                  value={form.clientType}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      clientType: e.target.value,
+                      partners: partnerList(form.partners),
+                    })
+                  }
+                >
+                  {[
+                    "Individual",
+                    "Proprietorship",
+                    "Partnership",
+                    "LLP",
+                    "Company",
+                    "Trust",
+                    "Other",
+                  ].map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </select>
               </Field>
-              <Field>
-                Email
-                <input
-                  type="email"
-                  placeholder="rahul.mehta@example.com"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                />
-              </Field>
+              {form.clientType !== "Partnership" && (
+                <>
+                  <Field>
+                    Phone Number
+                    <input
+                      placeholder="+91 98765 43210"
+                      value={form.phone}
+                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    />
+                  </Field>
+                  <Field>
+                    Email
+                    <input
+                      type="email"
+                      placeholder="rahul.mehta@example.com"
+                      value={form.email}
+                      onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    />
+                  </Field>
+                </>
+              )}
               <Field>
                 PAN Number
                 <input
@@ -3738,27 +3986,6 @@ export default function ClientManagement() {
                     setForm({ ...form, gstin: e.target.value.toUpperCase() })
                   }
                 />
-              </Field>
-              <Field>
-                Client Type
-                <select
-                  value={form.clientType}
-                  onChange={(e) =>
-                    setForm({ ...form, clientType: e.target.value })
-                  }
-                >
-                  {[
-                    "Individual",
-                    "Proprietorship",
-                    "Partnership",
-                    "LLP",
-                    "Company",
-                    "Trust",
-                    "Other",
-                  ].map((item) => (
-                    <option key={item}>{item}</option>
-                  ))}
-                </select>
               </Field>
               <Field>
                 Service
@@ -3781,26 +4008,31 @@ export default function ClientManagement() {
                   ))}
                 </select>
               </Field>
-              <Field>
-                Contact Person
-                <input
-                  placeholder="Priya Mehta"
-                  value={form.contactPerson}
-                  onChange={(e) =>
-                    setForm({ ...form, contactPerson: e.target.value })
-                  }
-                />
-              </Field>
-              <FullField>
-                Address
-                <textarea
-                  placeholder="123 MG Road, Connaught Place, New Delhi"
-                  value={form.address}
-                  onChange={(e) =>
-                    setForm({ ...form, address: e.target.value })
-                  }
-                />
-              </FullField>
+              {form.clientType !== "Partnership" && (
+                <Field>
+                  Contact Person
+                  <input
+                    placeholder="Priya Mehta"
+                    value={form.contactPerson}
+                    onChange={(e) =>
+                      setForm({ ...form, contactPerson: e.target.value })
+                    }
+                  />
+                </Field>
+              )}
+              <PartnershipFields form={form} setForm={setForm} />
+              {form.clientType !== "Partnership" && (
+                <FullField>
+                  Address
+                  <textarea
+                    placeholder="123 MG Road, Connaught Place, New Delhi"
+                    value={form.address}
+                    onChange={(e) =>
+                      setForm({ ...form, address: e.target.value })
+                    }
+                  />
+                </FullField>
+              )}
               <FullField>
                 Notes
                 <textarea

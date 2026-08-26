@@ -45,6 +45,7 @@ const serialize = (client, billingSummary = {}) => ({
   contactPerson: client.contactPerson,
   email: client.email,
   phone: client.phone,
+  partners: client.partners || [],
   pan: client.pan,
   gstin: client.gstin,
   address: client.address,
@@ -57,6 +58,32 @@ const serialize = (client, billingSummary = {}) => ({
   createdAt: client.createdAt,
   updatedAt: client.updatedAt,
 });
+
+const normalizeClientPayload = (payload) => {
+  const body = { ...payload };
+  const partners = Array.isArray(body.partners)
+    ? body.partners.map((partner) => ({
+        name: partner?.name || "",
+        phone: partner?.phone || "",
+        email: partner?.email || "",
+        address: partner?.address || "",
+      })).filter((partner) => partner.name || partner.phone || partner.email || partner.address)
+    : [];
+
+  body.companyName = String(body.companyName || "").toUpperCase();
+  body.partners = body.clientType === "Partnership" ? partners : [];
+
+  if (body.clientType === "Partnership") {
+    const primaryPartner = body.partners[0] || body.partners.find(
+      (partner) => partner.phone || partner.email || partner.name || partner.address,
+    );
+    body.phone = primaryPartner?.phone || "";
+    body.email = primaryPartner?.email || "";
+    body.contactPerson = primaryPartner?.name || "";
+  }
+
+  return body;
+};
 
 exports.listClients = async (req, res, next) => {
   try {
@@ -74,6 +101,9 @@ exports.listClients = async (req, res, next) => {
         { pan: regex },
         { gstin: regex },
         { service: regex },
+        { "partners.name": regex },
+        { "partners.email": regex },
+        { "partners.phone": regex },
       ];
     }
     if (billing) {
@@ -157,7 +187,7 @@ exports.createClient = async (req, res, next) => {
       return res.status(400).json({ success: false, message: "Client name is required" });
     }
 
-    const client = await Client.create({ ...req.body, createdBy: req.admin._id });
+    const client = await Client.create({ ...normalizeClientPayload(req.body), createdBy: req.admin._id });
     await writeAudit(req, "CLIENT_CREATED", "CLIENTS", `${req.admin.email} created client ${client.name}`);
     res.status(201).json({ success: true, client: serialize(client) });
   } catch (err) {
@@ -180,7 +210,7 @@ exports.updateClient = async (req, res, next) => {
     const protectedFields = ["_id", "id", "createdBy", "createdAt", "updatedAt"];
     protectedFields.forEach((field) => delete req.body[field]);
 
-    const client = await Client.findByIdAndUpdate(req.params.id, req.body, {
+    const client = await Client.findByIdAndUpdate(req.params.id, normalizeClientPayload(req.body), {
       new: true,
       runValidators: true,
     });

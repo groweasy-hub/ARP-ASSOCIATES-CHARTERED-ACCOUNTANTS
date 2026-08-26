@@ -39,7 +39,7 @@ const nextRecurringDueDate = (sourceDate, frequency, now) => {
   const intervalMonths = recurrenceIntervalMonths(frequency);
   if (!intervalMonths) return null;
   const source = new Date(sourceDate);
-  const target = addDays(now, 2);
+  const target = addDays(now, 3);
   const monthsElapsed = (target.getFullYear() - source.getFullYear()) * 12 + target.getMonth() - source.getMonth();
   if (monthsElapsed < intervalMonths || monthsElapsed % intervalMonths !== 0) return null;
   const day = new Date(sourceDate).getDate();
@@ -204,6 +204,17 @@ const ensureRecurringTasks = async () => {
   );
 };
 
+const startOfDay = (value) => {
+  const date = new Date(value);
+  date.setHours(0, 0, 0, 0);
+  return date;
+};
+
+const isRecurringTask = (task) =>
+  ["MONTHLY", "QUARTERLY", "YEARLY"].includes(
+    normalizeRecurrenceFrequency(task.recurrenceFrequency, task.recurringMonthly),
+  );
+
 let recurringTaskSchedulerStarted = false;
 
 exports.startTaskScheduler = () => {
@@ -281,6 +292,36 @@ exports.listTasks = async (req, res, next) => {
     }
 
     res.json({ success: true, tasks: tasks.map(serialize) });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.listTaskReminders = async (req, res, next) => {
+  try {
+    await ensureRecurringTasks();
+
+    const today = startOfDay(new Date());
+    const filter = {
+      workStatus: { $ne: "Completed" },
+      $or: [
+        { recurrenceFrequency: { $in: ["MONTHLY", "QUARTERLY", "YEARLY"] } },
+        { recurringMonthly: true },
+      ],
+    };
+
+    if (!isTopAdmin(req.admin.role)) filter.assignedTo = req.admin._id;
+
+    const tasks = await Task.find(filter)
+      .populate("client", "name companyName")
+      .populate("assignedTo", "firstName lastName email status")
+      .populate("assignedBy", "firstName lastName email")
+      .sort({ dueDate: 1, createdAt: -1 });
+
+    res.json({
+      success: true,
+      reminders: tasks.filter(isRecurringTask).map(serialize),
+    });
   } catch (err) {
     next(err);
   }

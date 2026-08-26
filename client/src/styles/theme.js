@@ -98,9 +98,9 @@ const adminTypography = {
   weight: {
     light: 300,
     regular: 400,
-    medium: 500,
-    semibold: 600,
-    bold: 700,
+    medium: 400,
+    semibold: 400,
+    bold: 400,
   },
   lineHeight: {
     tight: 1.2,

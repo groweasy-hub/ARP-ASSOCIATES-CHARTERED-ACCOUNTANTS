@@ -47,6 +47,12 @@ const GlobalStyles = createGlobalStyle`
     overflow-x: hidden;
   }
 
+  html.admin-route *,
+  html.admin-route *::before,
+  html.admin-route *::after {
+    font-weight: 400 !important;
+  }
+
   html.admin-route,
   html.admin-route body,
   html.admin-route [data-page-scroll-container] {

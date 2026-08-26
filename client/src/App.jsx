@@ -33,6 +33,7 @@ import Settings from "./admin/pages/Settings";
 import TeamManagement from "./admin/pages/TeamManagement";
 import UserProfile from "./admin/pages/UserProfile";
 import Notifications from "./admin/pages/Notifications";
+import Reminders from "./admin/pages/Reminders";
 import Unauthorized from "./admin/pages/Unauthorized";
 
 function RouteDocumentState() {
@@ -113,6 +114,7 @@ function App() {
               <Route path="team" element={<Navigate to="/admin/employees" replace />} />
               <Route path="team/:id" element={<UserProfile />} />
               <Route path="notifications" element={<Notifications />} />
+              <Route path="reminders" element={<Reminders />} />
               <Route path="settings" element={<Settings />} />
               <Route path="change-password" element={<Settings forcePasswordChange />} />
               <Route path="unauthorized" element={<Unauthorized />} />

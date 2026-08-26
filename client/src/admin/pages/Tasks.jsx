@@ -25,7 +25,16 @@ const PageHeader = styled.div`
 `;
 const Grid = styled.div`
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
+
+  @media (max-width: 1180px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 760px) {
+    grid-template-columns: 1fr;
+  }
 `;
 const Card = styled.div`
   background: #fff;
@@ -34,23 +43,27 @@ const Card = styled.div`
   border-radius: 10px;
   box-shadow: ${({ $focused }) =>
     $focused ? "0 8px 24px rgba(2, 84, 160, 0.14)" : "0 2px 10px rgba(11, 31, 60, 0.06)"};
-  padding: 14px;
+  min-height: 214px;
+  display: flex;
+  flex-direction: column;
+  padding: 11px;
   cursor: pointer;
 `;
 const CardTop = styled.div`
   display: flex;
   justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
   h3 {
     margin: 0 0 4px;
     color: #0d2244;
-    font-size: 0.9rem;
+    font-size: 0.8rem;
+    line-height: 1.25;
   }
   p {
     margin: 0;
     color: #33425e;
-    font-size: 0.76rem;
+    font-size: 0.68rem;
   }
 `;
 const Badge = styled.span`
@@ -66,53 +79,58 @@ const Badge = styled.span`
 `;
 const MetaGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 8px;
-  margin-top: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 9px;
 `;
 const MetaItem = styled.div`
   display: grid;
-  gap: 3px;
-  padding: 8px 10px;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 8px;
   border: 1px solid rgba(13, 34, 68, 0.08);
   border-radius: 8px;
   background: #fff;
-  font-size: 0.76rem;
+  font-size: 0.68rem;
   strong {
     color: #33425e;
-    font-size: 0.66rem;
+    font-size: 0.56rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
   span {
     color: #0d2244;
     font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 `;
 const Form = styled.form`
   display: grid;
-  grid-template-columns: minmax(160px, 220px) 1fr auto;
-  gap: 8px;
-  margin-top: 12px;
+  grid-template-columns: 112px 1fr auto;
+  gap: 6px;
+  margin-top: 8px;
   select,
   input {
-    height: 36px;
+    min-width: 0;
+    height: 30px;
     border: 1px solid rgba(13, 34, 68, 0.16);
     border-radius: 7px;
-    padding: 0 10px;
+    padding: 0 8px;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: 0.66rem;
     outline: none;
   }
   button {
-    height: 36px;
-    padding: 0 14px;
+    height: 30px;
+    padding: 0 10px;
     border: 0;
     border-radius: 7px;
     background: linear-gradient(135deg, #2c649c, #0254a0);
     color: #fff;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: 0.66rem;
     font-weight: 700;
     cursor: pointer;
   }
@@ -121,25 +139,36 @@ const Form = styled.form`
   }
 `;
 const Comments = styled.div`
-  margin-top: 10px;
+  margin-top: 7px;
   display: grid;
-  gap: 6px;
+  gap: 4px;
   color: #33425e;
-  font-size: 0.74rem;
+  font-size: 0.64rem;
+
+  div {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 `;
 const Description = styled.div`
-  margin-top: 10px;
-  padding: 10px;
+  flex: 1;
+  margin-top: 8px;
+  padding: 8px;
   border-radius: 8px;
   background: #f6fbff;
   color: #0d2244;
-  font-size: 0.76rem;
-  line-height: 1.5;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   strong {
     display: block;
-    margin-bottom: 4px;
+    margin-bottom: 3px;
     color: #33425e;
-    font-size: 0.68rem;
+    font-size: 0.56rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }

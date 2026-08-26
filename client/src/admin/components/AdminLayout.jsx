@@ -472,8 +472,8 @@ const navLinks = [
     icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h3M15 12h3M7 16h4"/></svg>,
   },
   {
-    to: "/admin/notifications", label: "Notifications",
-    icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>,
+    to: "/admin/reminders", label: "Reminders",
+    icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10.3 21a2 2 0 0 0 3.4 0"/><path d="M18 8A6 6 0 0 0 6 8c0 7-3 7-3 7h18s-3 0-3-7"/><path d="M12 2v2"/></svg>,
   },
   {
     to: "/admin/settings", label: "Settings",
@@ -487,11 +487,12 @@ const mobileLinksByRole = (role) => {
   const clients = navLinks.find((item) => item.to === "/admin/clients");
   const tasks = navLinks.find((item) => item.to === "/admin/tasks");
   const employees = navLinks.find((item) => item.to === "/admin/employees");
+  const reminders = navLinks.find((item) => item.to === "/admin/reminders");
 
   if (["SUPER_ADMIN", "ADMIN", "MANAGER"].includes(role)) {
-    return [home, leads, clients, tasks, employees].filter(Boolean);
+    return [home, leads, clients, tasks, employees, reminders].filter(Boolean);
   }
-  return [home, leads, clients, tasks].filter(Boolean);
+  return [home, leads, clients, tasks, reminders].filter(Boolean);
 };
 
 const pageTitle = (pathname) => {
@@ -501,7 +502,7 @@ const pageTitle = (pathname) => {
 
 export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [navCounts, setNavCounts] = useState({ leads: 0, tasks: 0, notifications: 0 });
+  const [navCounts, setNavCounts] = useState({ leads: 0, tasks: 0, reminders: 0 });
   const { admin, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -513,10 +514,10 @@ export default function AdminLayout() {
     let mounted = true;
     const loadCounts = async () => {
       try {
-        const [leadStats, taskRes, notificationRes] = await Promise.allSettled([
+        const [leadStats, taskRes, reminderRes] = await Promise.allSettled([
           api.get("/leads/stats"),
           api.get("/tasks"),
-          api.get("/notifications"),
+          api.get("/tasks/reminders"),
         ]);
         if (!mounted) return;
         const leads =
@@ -527,13 +528,20 @@ export default function AdminLayout() {
           taskRes.status === "fulfilled" && taskRes.value?.success
             ? (taskRes.value.tasks || []).filter((task) => task.workStatus !== "Completed").length
             : 0;
-        const notifications =
-          notificationRes.status === "fulfilled" && notificationRes.value?.success
-            ? (notificationRes.value.notifications || []).length
+        const reminders =
+          reminderRes.status === "fulfilled" && reminderRes.value?.success
+            ? (reminderRes.value.reminders || []).filter((task) => {
+                const dueDate = new Date(task.dueDate);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                dueDate.setHours(0, 0, 0, 0);
+                const days = Math.round((dueDate.getTime() - today.getTime()) / (24 * 60 * 60 * 1000));
+                return days <= 3;
+              }).length
             : 0;
-        setNavCounts({ leads, tasks, notifications });
+        setNavCounts({ leads, tasks, reminders });
       } catch {
-        if (mounted) setNavCounts({ leads: 0, tasks: 0, notifications: 0 });
+        if (mounted) setNavCounts({ leads: 0, tasks: 0, reminders: 0 });
       }
     };
 
@@ -548,7 +556,7 @@ export default function AdminLayout() {
   const badgeFor = (path) => {
     if (path === "/admin/leads") return navCounts.leads;
     if (path === "/admin/tasks") return navCounts.tasks;
-    if (path === "/admin/notifications") return navCounts.notifications;
+    if (path === "/admin/reminders") return navCounts.reminders;
     return 0;
   };
 
@@ -619,7 +627,7 @@ export default function AdminLayout() {
             </div>
           </MobileHeaderLeft>
           <MobileAdmin>
-            <NotificationBtn to="/admin/notifications" title="Notifications">
+            <NotificationBtn to="/admin/reminders" title="Reminders">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
             </NotificationBtn>
             <AvatarLink to="/admin/settings" title="Open profile" aria-label="Open profile">
@@ -637,7 +645,7 @@ export default function AdminLayout() {
           </MenuBtn>
           <HeaderTitle>Admin Dashboard</HeaderTitle>
           <AdminInfo>
-            <NotificationBtn to="/admin/notifications" title="Notifications">
+            <NotificationBtn to="/admin/reminders" title="Reminders">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
             </NotificationBtn>
             <AvatarLink to="/admin/settings" title="Open profile" aria-label="Open profile">
