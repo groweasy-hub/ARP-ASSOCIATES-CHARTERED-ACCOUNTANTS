@@ -2,6 +2,20 @@ const Client = require("../models/Client");
 const BillingItem = require("../models/BillingItem");
 const { writeAudit } = require("../utils/audit");
 
+const RETURN_FREQUENCIES = ["MONTHLY", "QUARTERLY", "YEARLY", "COMPOSITION", "NONE"];
+
+const returnFrequencySortExpression = {
+  $switch: {
+    branches: [
+      { case: { $eq: ["$returnFrequency", "MONTHLY"] }, then: 0 },
+      { case: { $eq: ["$returnFrequency", "QUARTERLY"] }, then: 1 },
+      { case: { $eq: ["$returnFrequency", "YEARLY"] }, then: 2 },
+      { case: { $in: ["$returnFrequency", ["COMPOSITION", "OTHER"]] }, then: 3 },
+    ],
+    default: 4,
+  },
+};
+
 const billingSummaryPipeline = (clientIds, groupByClient = true) => {
   const balanceExpression = {
     $subtract: [
@@ -50,6 +64,7 @@ const serialize = (client, billingSummary = {}) => ({
   gstin: client.gstin,
   address: client.address,
   service: client.service,
+  returnFrequency: client.returnFrequency === "OTHER" ? "COMPOSITION" : client.returnFrequency || "NONE",
   status: client.status,
   notes: client.notes,
   paymentPendingAmount: billingSummary.paymentPendingAmount || 0,
@@ -71,6 +86,9 @@ const normalizeClientPayload = (payload) => {
     : [];
 
   body.companyName = String(body.companyName || "").toUpperCase();
+  body.returnFrequency = RETURN_FREQUENCIES.includes(body.returnFrequency)
+    ? body.returnFrequency
+    : "NONE";
   body.partners = body.clientType === "Partnership" ? partners : [];
 
   if (body.clientType === "Partnership") {
@@ -88,6 +106,9 @@ const normalizeClientPayload = (payload) => {
 exports.listClients = async (req, res, next) => {
   try {
     const { search = "", status = "", billing = "", page = 1, limit = 10 } = req.query;
+    const showAll = String(limit).toLowerCase() === "all";
+    const numericLimit = Math.max(1, Number(limit) || 10);
+    const currentPage = showAll ? 1 : Math.max(1, Number(page) || 1);
     const filter = {};
     if (status && status !== "All") filter.status = status;
     if (search) {
@@ -139,9 +160,33 @@ exports.listClients = async (req, res, next) => {
       filter._id = { $in: billingClientIds };
     }
 
-    const skip = (Number(page) - 1) * Number(limit);
+    const skip = (currentPage - 1) * numericLimit;
     const [clients, total, matchingClientIds] = await Promise.all([
-      Client.find(filter).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)),
+      Client.aggregate([
+        { $match: filter },
+        {
+          $addFields: {
+            returnFrequencySort: returnFrequencySortExpression,
+            clientNameSort: {
+              $toUpper: {
+                $ifNull: [
+                  {
+                    $cond: [
+                      { $ne: [{ $ifNull: ["$companyName", ""] }, ""] },
+                      "$companyName",
+                      "$name",
+                    ],
+                  },
+                  "",
+                ],
+              },
+            },
+          },
+        },
+        { $sort: { returnFrequencySort: 1, clientNameSort: 1, createdAt: -1 } },
+        ...(showAll ? [] : [{ $skip: skip }, { $limit: numericLimit }]),
+        { $project: { returnFrequencySort: 0, clientNameSort: 0 } },
+      ]),
       Client.countDocuments(filter),
       Client.distinct("_id", filter),
     ]);
@@ -167,8 +212,8 @@ exports.listClients = async (req, res, next) => {
       success: true,
       clients: clients.map((client) => serialize(client, billingByClient.get(String(client._id)) || {})),
       total,
-      page: Number(page),
-      pages: Math.ceil(total / Number(limit)),
+      page: currentPage,
+      pages: showAll ? 1 : Math.ceil(total / numericLimit),
       summary: {
         totalClients: total,
         invoicesRaisedCount: Number(billingTotals.invoicesRaisedCount || 0),

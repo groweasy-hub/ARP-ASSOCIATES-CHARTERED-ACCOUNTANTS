@@ -8,35 +8,35 @@ const fadeUp = keyframes`from{opacity:0;transform:translateY(20px)}to{opacity:1;
 
 const Grid = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
-  gap: 14px;
-  margin-bottom: 22px;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
 `;
 
 const Card = styled.div`
   background: #fff;
-  border-radius: 10px;
-  padding: 16px;
+  border-radius: 8px;
+  padding: 12px;
   box-shadow: 0 2px 10px rgba(11, 31, 60, 0.06);
   border: 1px solid rgba(13, 34, 68, 0.07);
   animation: ${fadeUp} 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: ${({ $i }) => $i * 80}ms;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 `;
 
 const CardLink = styled(Link)`
   background: #fff;
-  border-radius: 10px;
-  padding: 16px;
+  border-radius: 8px;
+  padding: 12px;
   box-shadow: 0 2px 10px rgba(11, 31, 60, 0.06);
   border: 1px solid rgba(13, 34, 68, 0.07);
   animation: ${fadeUp} 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: ${({ $i }) => $i * 80}ms;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   color: inherit;
   text-decoration: none;
   cursor: pointer;
@@ -49,37 +49,37 @@ const CardLink = styled(Link)`
 `;
 
 const CardIcon = styled.div`
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   background: ${({ $bg }) => $bg || "#eaf3fb"};
   display: flex;
   align-items: center;
   justify-content: center;
   color: ${({ $color }) => $color || "#0254a0"};
   svg {
-    width: 18px;
-    height: 18px;
+    width: 15px;
+    height: 15px;
   }
 `;
 
 const CardLabel = styled.p`
   margin: 0;
   color: #33425e;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 500;
 `;
 const CardValue = styled.h2`
   margin: 0;
   color: #0d2244;
-  font-size: 1.45rem;
+  font-size: 1.2rem;
   font-weight: 700;
   letter-spacing: 0;
 `;
 const CardSub = styled.p`
   margin: 0;
   color: #33425e;
-  font-size: 0.68rem;
+  font-size: 0.64rem;
 `;
 
 const SectionTitle = styled.h3`
@@ -318,14 +318,14 @@ const MobileWelcome = styled.div`
 
 const MobileStats = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
 `;
 
 const MobileStatCard = styled(Link)`
-  min-height: 128px;
-  padding: 14px;
-  border-radius: 16px;
+  min-height: 112px;
+  padding: 11px;
+  border-radius: 12px;
   background: #ffffff;
   border: 1px solid rgba(13, 34, 68, 0.07);
   box-shadow: 0 10px 24px rgba(11, 31, 60, 0.07);
@@ -333,49 +333,49 @@ const MobileStatCard = styled(Link)`
   text-decoration: none;
   display: grid;
   align-content: start;
-  gap: 8px;
+  gap: 6px;
 
   &:nth-child(n + 4) {
-    grid-column: span 1.5;
+    grid-column: span 1;
   }
 
   strong {
-    font-size: 0.78rem;
+    font-size: 0.72rem;
     line-height: 1.25;
     font-weight: 500;
   }
 
   b {
-    font-size: 1.16rem;
+    font-size: 1rem;
     line-height: 1;
     font-weight: 500;
   }
 
   span {
     color: #53627a;
-    font-size: 0.72rem;
+    font-size: 0.64rem;
   }
 `;
 
 const MobileStatIcon = styled.div`
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   display: grid;
   place-items: center;
   color: ${({ $color }) => $color || "#0254a0"};
   background: ${({ $bg }) => $bg || "#eaf3fb"};
 
   svg {
-    width: 22px;
-    height: 22px;
+    width: 17px;
+    height: 17px;
   }
 `;
 
 const MobileWideStats = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 8px;
 `;
 
 const MobilePanel = styled.div`

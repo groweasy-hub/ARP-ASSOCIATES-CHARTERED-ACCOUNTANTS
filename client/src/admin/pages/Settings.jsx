@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import styled, { keyframes } from "styled-components";
 import api from "../api";
 import { toast } from "../components/Toast";
@@ -196,6 +197,26 @@ const ProfileIdentity = styled.div`
   }
 `;
 
+const MobileLogoutButton = styled.button`
+  display: none;
+
+  @media (max-width: 768px) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    margin-top: 2px;
+    padding: 0 12px;
+    border: 0;
+    background: transparent;
+    color: #b42318;
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+`;
+
 const DetailGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -367,7 +388,8 @@ const initialForm = {
 const displayValue = (value) => value || "-";
 
 export default function Settings({ forcePasswordChange = false }) {
-  const { admin, setAdmin } = useAuth();
+  const { admin, logout, setAdmin } = useAuth();
+  const navigate = useNavigate();
   const [form, setForm] = useState(initialForm);
   const [editing, setEditing] = useState(forcePasswordChange);
   const [otpStep, setOtpStep] = useState(false);
@@ -499,6 +521,11 @@ export default function Settings({ forcePasswordChange = false }) {
     else requestOtp();
   };
 
+  const handleLogout = () => {
+    logout();
+    navigate("/admin/login");
+  };
+
   const avatarText = (admin?.name || admin?.email || "U").slice(0, 1).toUpperCase();
   const details = [
     ["Name", admin?.name],
@@ -561,6 +588,11 @@ export default function Settings({ forcePasswordChange = false }) {
             <p>{admin?.customRole?.name || roleLabel(admin?.role)}</p>
             <small>{admin?.status || "Active"}</small>
           </ProfileIdentity>
+          {!editing && !forcePasswordChange && (
+            <MobileLogoutButton type="button" onClick={handleLogout}>
+              Logout
+            </MobileLogoutButton>
+          )}
         </ProfileRow>
 
         {!editing ? (

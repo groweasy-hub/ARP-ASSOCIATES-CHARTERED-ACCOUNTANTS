@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { Fragment, useEffect, useState, useCallback } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import styled, { keyframes } from "styled-components";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -34,7 +34,6 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import api from "../api";
 import ConfirmDialog from "../components/ConfirmDialog";
-import Pagination from "../components/Pagination";
 import { toast } from "../components/Toast";
 import { useAuth } from "../context/AuthContext";
 import { hasPermission } from "../permissions";
@@ -320,6 +319,17 @@ const MobileClientList = styled.div`
   display: grid;
   gap: 12px;
 `;
+const ClientGroupTitle = styled.div`
+  padding: 9px 10px;
+  border: 1px solid rgba(13, 34, 68, 0.08);
+  border-radius: 9px;
+  background: #f6fbff;
+  color: #0d2244;
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+`;
 const MobileClientCard = styled.article`
   display: grid;
   gap: 10px;
@@ -464,7 +474,7 @@ const MobileOutlineBtn = styled.button`
 `;
 const Table = styled.table`
   width: 100%;
-  min-width: 1540px;
+  min-width: 1440px;
   border-collapse: collapse;
   font-size: 0.7rem;
   th {
@@ -479,6 +489,10 @@ const Table = styled.table`
     background: #fbfdff;
     border-bottom: 1px solid rgba(13, 34, 68, 0.09);
     white-space: nowrap;
+  }
+  th:first-child,
+  td:first-child {
+    min-width: 260px;
   }
   td {
     padding: 13px 16px;
@@ -495,6 +509,22 @@ const Table = styled.table`
     background: #f9fbff;
   }
 `;
+const TableGroupRow = styled.tr`
+  td {
+    padding: 10px 16px;
+    background: #f6fbff;
+    color: #0d2244;
+    font-size: 0.66rem;
+    font-weight: 900;
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  &:hover td {
+    background: #f6fbff;
+  }
+`;
 const ClickableRow = styled.tr`
   cursor: pointer;
   &:focus-visible td {
@@ -504,9 +534,9 @@ const ClickableRow = styled.tr`
 `;
 const DesktopClientCell = styled.div`
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-columns: 30px minmax(0, 1fr);
   align-items: center;
-  gap: 11px;
+  gap: 8px;
   min-width: 0;
 `;
 const DesktopClientAvatar = styled.span`
@@ -522,12 +552,13 @@ const DesktopClientAvatar = styled.span`
 `;
 const DesktopClientName = styled.span`
   display: block;
-  max-width: 620px;
+  max-width: 230px;
   overflow: hidden;
   color: #0d2244;
   font-weight: 900;
   font-weight: 700 !important;
   white-space: normal;
+  overflow-wrap: anywhere;
 `;
 const DesktopMutedCell = styled.span`
   display: block;
@@ -623,20 +654,25 @@ const ModalOverlay = styled.div`
   z-index: 8000;
   background: rgba(11, 31, 60, 0.45);
   display: flex;
-  align-items: center;
+  align-items: ${({ $top }) => ($top ? "flex-start" : "center")};
   justify-content: center;
-  padding: 12px;
+  padding: ${({ $top }) => ($top ? "28px 12px 12px" : "12px")};
   animation: ${fadeIn} 0.2s ease;
 `;
 const Modal = styled.form`
   width: 100%;
-  max-width: 720px;
+  max-width: ${({ $wide }) => ($wide ? "1080px" : "720px")};
   max-height: 90vh;
   overflow: auto;
+  scrollbar-width: none;
   background: #fff;
   border-radius: 12px;
   box-shadow: 0 24px 70px rgba(11, 31, 60, 0.2);
   animation: ${fadeIn} 0.24s ease;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 `;
 const ModalHeader = styled.div`
   display: flex;
@@ -660,8 +696,12 @@ const ModalHeader = styled.div`
 const ModalBody = styled.div`
   padding: 18px 20px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: ${({ $threeColumns }) =>
+    $threeColumns ? "repeat(3, minmax(0, 1fr))" : "repeat(2, minmax(0, 1fr))"};
   gap: 12px;
+  @media (max-width: 980px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   @media (max-width: 700px) {
     grid-template-columns: 1fr;
   }
@@ -933,20 +973,20 @@ const InfoItem = styled.div`
 `;
 const OptionGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+  gap: 8px;
 
   @media (max-width: 768px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 10px;
+    gap: 8px;
   }
 `;
 const OptionCard = styled.button`
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 76px;
-  padding: 12px;
+  gap: 8px;
+  min-height: 54px;
+  padding: 8px 10px;
   border: 1px solid rgba(13, 34, 68, 0.12);
   border-radius: 8px;
   background: #fff;
@@ -961,15 +1001,15 @@ const OptionCard = styled.button`
     background: #f6fbff;
   }
   svg {
-    width: 18px;
+    width: 15px;
     color: #0254a0;
     flex: 0 0 auto;
   }
 
   @media (max-width: 768px) {
-    min-height: 86px;
-    padding: 11px;
-    gap: 10px;
+    min-height: 64px;
+    padding: 8px;
+    gap: 8px;
     border-color: rgba(13, 34, 68, 0.1);
     border-radius: 13px;
     box-shadow: 0 8px 24px rgba(11, 31, 60, 0.06);
@@ -989,10 +1029,10 @@ const OptionCard = styled.button`
     }
 
     svg {
-      width: 20px;
-      height: 20px;
-      padding: 10px;
-      border-radius: 12px;
+      width: 16px;
+      height: 16px;
+      padding: 7px;
+      border-radius: 9px;
       background: #f1f6fd;
       box-shadow: inset 0 0 0 1px rgba(2, 84, 160, 0.05);
       color: #0058d8;
@@ -1404,9 +1444,18 @@ const initialForm = {
   gstin: "",
   address: "",
   service: "",
+  returnFrequency: "NONE",
   status: "Active",
   notes: "",
 };
+
+const returnFrequencyOptions = [
+  { value: "MONTHLY", label: "Monthly Return" },
+  { value: "QUARTERLY", label: "Quarterly Return" },
+  { value: "YEARLY", label: "Yearly Return" },
+  { value: "COMPOSITION", label: "Composition Returns" },
+  { value: "NONE", label: "None" },
+];
 
 const complianceOptions = [
   { label: "GST Return", icon: faFileCircleCheck },
@@ -1494,6 +1543,8 @@ const formatCurrency = (value) =>
     currency: "INR",
     maximumFractionDigits: 0,
   });
+const returnFrequencyLabel = (value) =>
+  returnFrequencyOptions.find((item) => item.value === value)?.label || "None";
 const uppercaseCompany = (value) => String(value || "").toUpperCase();
 const blankPartner = { name: "", phone: "", email: "", address: "" };
 const partnerList = (partners = []) => {
@@ -2071,8 +2122,7 @@ function ClientDetail({ canEditClient }) {
       <Tabs>
         {[
           ["profile", "Client Profile"],
-          ["compliance", "Compliance"],
-          ["notices", "Notices"],
+          ["services", "Services"],
           ["billing", "Billing & Payments"],
         ].map(([key, label]) => (
           <TabButton
@@ -2191,6 +2241,21 @@ function ClientDetail({ canEditClient }) {
                   />
                 </Field>
                 <Field>
+                  Return Frequency
+                  <select
+                    value={form.returnFrequency}
+                    onChange={(e) =>
+                      setForm({ ...form, returnFrequency: e.target.value })
+                    }
+                  >
+                    {returnFrequencyOptions.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field>
                   Status
                   <select
                     value={form.status}
@@ -2268,6 +2333,7 @@ function ClientDetail({ canEditClient }) {
                   ["GST", client.gstin],
                   ["Client Type", client.clientType],
                   ["Service", client.service],
+                  ["Return Frequency", returnFrequencyLabel(client.returnFrequency)],
                   ["Contact Person", client.contactPerson],
                   ["Address", client.clientType === "Partnership" ? clientAddress(client) : client.address],
                   ["Notes", client.notes],
@@ -2320,8 +2386,13 @@ function ClientDetail({ canEditClient }) {
         </Panel>
       )}
 
-      {activeTab === "compliance" && (
+      {activeTab === "services" && (
         <Panel>
+          <ServicePanelHeader>
+            <div>
+              <h3>Compliance</h3>
+            </div>
+          </ServicePanelHeader>
           <OptionGrid>
             {complianceOptions.map((item) => (
               <OptionCard
@@ -2468,11 +2539,11 @@ function ClientDetail({ canEditClient }) {
               )}
             </>
           )}
-        </Panel>
-      )}
-
-      {activeTab === "notices" && (
-        <Panel>
+          <ServicePanelHeader>
+            <div>
+              <h3>Notices</h3>
+            </div>
+          </ServicePanelHeader>
           <OptionGrid>
             {noticeOptions.map((item) => (
               <OptionCard
@@ -2623,7 +2694,6 @@ function ClientDetail({ canEditClient }) {
           )}
         </Panel>
       )}
-
       {activeTab === "billing" && (
         <Panel>
           <MobileBillingSummaryGrid>
@@ -3467,8 +3537,6 @@ export default function ClientManagement() {
     pendingInvoicesCount: 0,
     paymentPendingAmount: 0,
   });
-  const [pages, setPages] = useState(1);
-  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
@@ -3480,7 +3548,7 @@ export default function ClientManagement() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const q = new URLSearchParams({ page, limit: 10 });
+    const q = new URLSearchParams({ page: 1, limit: "all" });
     if (search) q.set("search", search);
     if (status !== "All") q.set("status", status);
     if (billingFilter) q.set("billing", billingFilter);
@@ -3488,7 +3556,6 @@ export default function ClientManagement() {
     if (res.success) {
       setClients(res.clients);
       setTotal(res.total);
-      setPages(res.pages);
       setSummary({
         totalClients: res.summary?.totalClients ?? res.total ?? 0,
         invoicesRaisedCount: res.summary?.invoicesRaisedCount ?? 0,
@@ -3497,7 +3564,7 @@ export default function ClientManagement() {
       });
     }
     setLoading(false);
-  }, [billingFilter, page, search, status]);
+  }, [billingFilter, search, status]);
 
   useEffect(() => {
     load();
@@ -3587,7 +3654,6 @@ export default function ClientManagement() {
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
-              setPage(1);
             }}
           />
         </MobileSearchBox>
@@ -3596,7 +3662,6 @@ export default function ClientManagement() {
             value={status}
             onChange={(e) => {
               setStatus(e.target.value);
-              setPage(1);
             }}
           >
             {["All", "Active", "Inactive", "Prospect", "Closed"].map((item) => (
@@ -3639,6 +3704,10 @@ export default function ClientManagement() {
         ) : (
           <MobileClientList>
             {clients.map((client, index) => {
+              const showGroup =
+                index === 0 ||
+                (clients[index - 1]?.returnFrequency || "NONE") !==
+                  (client.returnFrequency || "NONE");
               const accent =
                 index % 3 === 1
                   ? { bg: "#f3e8ff", color: "#7c3aed" }
@@ -3646,94 +3715,99 @@ export default function ClientManagement() {
                     ? { bg: "#dcfce7", color: "#15803d" }
                     : { bg: "#eaf3fb", color: "#0254a0" };
               return (
-                <MobileClientCard
-                  key={client.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => navigate(`/admin/clients/${client.id}`)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") navigate(`/admin/clients/${client.id}`);
-                  }}
-                >
-                  <MobileClientTop>
-                    <MobileClientLogo $tone={accent.bg} $color={accent.color}>
-                      <FontAwesomeIcon icon={faBuildingColumns} />
-                    </MobileClientLogo>
-                    <MobileClientTitle>
-                      <h3>{uppercaseCompany(client.companyName) || client.name || "Unnamed Client"}</h3>
-                      <p>
-                        <FontAwesomeIcon icon={faUsers} />
-                        {client.name || client.companyName || "-"}
-                      </p>
-                    </MobileClientTitle>
-                    <Badge $status={client.status}>{client.status}</Badge>
-                  </MobileClientTop>
-                  <MobileClientDetails>
-                    <MobileClientMeta>
-                      <FontAwesomeIcon icon={faPhone} />
-                      <span>{clientPhone(client) || "-"}</span>
-                    </MobileClientMeta>
-                    <MobileClientMeta>
-                      <FontAwesomeIcon icon={faEnvelope} />
-                      <span>{clientEmail(client) || "-"}</span>
-                    </MobileClientMeta>
-                    <MobileClientMeta>
-                      <FontAwesomeIcon icon={faIdCard} />
-                      <span>PAN: {client.pan || "-"}</span>
-                    </MobileClientMeta>
-                    <MobileClientMeta>
-                      <FontAwesomeIcon icon={faFileInvoice} />
-                      <span>GST: {client.gstin || "-"}</span>
-                    </MobileClientMeta>
-                    <MobileAddress>
-                      <FontAwesomeIcon icon={faLocationDot} />
-                      <span>{clientAddress(client) || "-"}</span>
-                    </MobileAddress>
-                  </MobileClientDetails>
-                  <MobileBillingMiniGrid>
-                    <MobileBillingMini>
-                      <span>Invoices Raised</span>
-                      <strong>{client.invoicesRaisedCount || 0}</strong>
-                    </MobileBillingMini>
-                    <MobileBillingMini $pending={Number(client.pendingInvoicesCount || 0) > 0}>
-                      <span>Pending Invoices</span>
-                      <strong>{client.pendingInvoicesCount || 0}</strong>
-                    </MobileBillingMini>
-                    <MobileBillingMini $pending={Number(client.paymentPendingAmount || 0) > 0}>
-                      <span>Payment Pending</span>
-                      <strong>{formatCurrency(client.paymentPendingAmount || 0)}</strong>
-                    </MobileBillingMini>
-                  </MobileBillingMiniGrid>
-                  <MobileCardActions>
-                    <MobileOutlineBtn
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/admin/clients/${client.id}`);
-                      }}
-                    >
-                      <FontAwesomeIcon icon={faEye} />
-                      View
-                    </MobileOutlineBtn>
-                    {canEditClient && (
+                <Fragment key={client.id}>
+                  {showGroup && (
+                    <ClientGroupTitle>
+                      {returnFrequencyLabel(client.returnFrequency)}
+                    </ClientGroupTitle>
+                  )}
+                  <MobileClientCard
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => navigate(`/admin/clients/${client.id}`)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") navigate(`/admin/clients/${client.id}`);
+                    }}
+                  >
+                    <MobileClientTop>
+                      <MobileClientLogo $tone={accent.bg} $color={accent.color}>
+                        <FontAwesomeIcon icon={faBuildingColumns} />
+                      </MobileClientLogo>
+                      <MobileClientTitle>
+                        <h3>{uppercaseCompany(client.companyName) || client.name || "Unnamed Client"}</h3>
+                        <p>
+                          <FontAwesomeIcon icon={faUsers} />
+                          {client.name || client.companyName || "-"}
+                        </p>
+                      </MobileClientTitle>
+                      <Badge $status={client.status}>{client.status}</Badge>
+                    </MobileClientTop>
+                    <MobileClientDetails>
+                      <MobileClientMeta>
+                        <FontAwesomeIcon icon={faPhone} />
+                        <span>{clientPhone(client) || "-"}</span>
+                      </MobileClientMeta>
+                      <MobileClientMeta>
+                        <FontAwesomeIcon icon={faEnvelope} />
+                        <span>{clientEmail(client) || "-"}</span>
+                      </MobileClientMeta>
+                      <MobileClientMeta>
+                        <FontAwesomeIcon icon={faIdCard} />
+                        <span>PAN: {client.pan || "-"}</span>
+                      </MobileClientMeta>
+                      <MobileClientMeta>
+                        <FontAwesomeIcon icon={faFileInvoice} />
+                        <span>GST: {client.gstin || "-"}</span>
+                      </MobileClientMeta>
+                      <MobileAddress>
+                        <FontAwesomeIcon icon={faLocationDot} />
+                        <span>{clientAddress(client) || "-"}</span>
+                      </MobileAddress>
+                    </MobileClientDetails>
+                    <MobileBillingMiniGrid>
+                      <MobileBillingMini>
+                        <span>Invoices Raised</span>
+                        <strong>{client.invoicesRaisedCount || 0}</strong>
+                      </MobileBillingMini>
+                      <MobileBillingMini $pending={Number(client.pendingInvoicesCount || 0) > 0}>
+                        <span>Pending Invoices</span>
+                        <strong>{client.pendingInvoicesCount || 0}</strong>
+                      </MobileBillingMini>
+                      <MobileBillingMini $pending={Number(client.paymentPendingAmount || 0) > 0}>
+                        <span>Payment Pending</span>
+                        <strong>{formatCurrency(client.paymentPendingAmount || 0)}</strong>
+                      </MobileBillingMini>
+                    </MobileBillingMiniGrid>
+                    <MobileCardActions>
                       <MobileOutlineBtn
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          openEdit(client);
+                          navigate(`/admin/clients/${client.id}`);
                         }}
                       >
-                        <FontAwesomeIcon icon={faPen} />
-                        Edit
+                        <FontAwesomeIcon icon={faEye} />
+                        View
                       </MobileOutlineBtn>
-                    )}
-                  </MobileCardActions>
-                </MobileClientCard>
+                      {canEditClient && (
+                        <MobileOutlineBtn
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openEdit(client);
+                          }}
+                        >
+                          <FontAwesomeIcon icon={faPen} />
+                          Edit
+                        </MobileOutlineBtn>
+                      )}
+                    </MobileCardActions>
+                  </MobileClientCard>
+                </Fragment>
               );
             })}
           </MobileClientList>
         )}
-        <Pagination page={page} pages={pages} total={total} limit={10} onPage={setPage} />
       </MobileClientsView>
 
       <DesktopClientsView>
@@ -3765,14 +3839,12 @@ export default function ClientManagement() {
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
-              setPage(1);
             }}
           />
           <Select
             value={status}
             onChange={(e) => {
               setStatus(e.target.value);
-              setPage(1);
             }}
           >
             {["All", "Active", "Inactive", "Prospect", "Closed"].map((item) => (
@@ -3824,84 +3896,89 @@ export default function ClientManagement() {
                   </td>
                 </tr>
               ) : (
-                clients.map((client, index) => (
-                  <ClickableRow
-                    key={client.id}
-                    tabIndex={0}
-                    onClick={() => navigate(`/admin/clients/${client.id}`)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter")
-                        navigate(`/admin/clients/${client.id}`);
-                    }}
-                  >
-                    <td>
-                      <DesktopClientCell>
-                        <DesktopClientAvatar $bg={avatarColors[index % avatarColors.length]}>
-                          {clientInitials(client)}
-                        </DesktopClientAvatar>
-                        <DesktopClientName title={uppercaseCompany(client.companyName) || client.name || "Unnamed Client"}>
-                          {uppercaseCompany(client.companyName) || client.name || "Unnamed Client"}
-                        </DesktopClientName>
-                      </DesktopClientCell>
-                    </td>
-                    <td>
-                      <DesktopMutedCell $width="150px" title={client.name || client.contactPerson || "-"}>
-                        {client.name || client.contactPerson || "-"}
-                      </DesktopMutedCell>
-                    </td>
-                    <td>{clientPhone(client) || "-"}</td>
-                    <td>
-                      <DesktopEmail $width="190px" title={clientEmail(client) || "-"}>
-                        {clientEmail(client) || "-"}
-                      </DesktopEmail>
-                    </td>
-                    <td>{client.gstin || "-"}</td>
-                    <td>
-                      <DesktopMutedCell $width="210px" title={clientAddress(client) || "-"}>
-                        {clientAddress(client) || "-"}
-                      </DesktopMutedCell>
-                    </td>
-                    <td>
-                      <Badge $status={client.status}>{client.status}</Badge>
-                    </td>
-                    <td>
-                      <DesktopCountValue>{client.invoicesRaisedCount || 0}</DesktopCountValue>
-                    </td>
-                    <td>
-                      <DesktopCountValue>{client.pendingInvoicesCount || 0}</DesktopCountValue>
-                    </td>
-                    <td>
-                      <DesktopPayment $pending={Number(client.paymentPendingAmount || 0) > 0}>
-                        {formatCurrency(client.paymentPendingAmount || 0)}
-                      </DesktopPayment>
-                    </td>
-                  </ClickableRow>
-                ))
+                clients.map((client, index) => {
+                  const showGroup =
+                    index === 0 ||
+                    (clients[index - 1]?.returnFrequency || "NONE") !==
+                      (client.returnFrequency || "NONE");
+                  return (
+                    <Fragment key={client.id}>
+                      {showGroup && (
+                        <TableGroupRow>
+                          <td colSpan={10}>
+                            {returnFrequencyLabel(client.returnFrequency)}
+                          </td>
+                        </TableGroupRow>
+                      )}
+                      <ClickableRow
+                        tabIndex={0}
+                        onClick={() => navigate(`/admin/clients/${client.id}`)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter")
+                            navigate(`/admin/clients/${client.id}`);
+                        }}
+                      >
+                        <td>
+                          <DesktopClientCell>
+                            <DesktopClientAvatar $bg={avatarColors[index % avatarColors.length]}>
+                              {clientInitials(client)}
+                            </DesktopClientAvatar>
+                            <DesktopClientName title={uppercaseCompany(client.companyName) || client.name || "Unnamed Client"}>
+                              {uppercaseCompany(client.companyName) || client.name || "Unnamed Client"}
+                            </DesktopClientName>
+                          </DesktopClientCell>
+                        </td>
+                        <td>
+                          <DesktopMutedCell $width="150px" title={client.name || client.contactPerson || "-"}>
+                            {client.name || client.contactPerson || "-"}
+                          </DesktopMutedCell>
+                        </td>
+                        <td>{clientPhone(client) || "-"}</td>
+                        <td>
+                          <DesktopEmail $width="190px" title={clientEmail(client) || "-"}>
+                            {clientEmail(client) || "-"}
+                          </DesktopEmail>
+                        </td>
+                        <td>{client.gstin || "-"}</td>
+                        <td>
+                          <DesktopMutedCell $width="210px" title={clientAddress(client) || "-"}>
+                            {clientAddress(client) || "-"}
+                          </DesktopMutedCell>
+                        </td>
+                        <td>
+                          <Badge $status={client.status}>{client.status}</Badge>
+                        </td>
+                        <td>
+                          <DesktopCountValue>{client.invoicesRaisedCount || 0}</DesktopCountValue>
+                        </td>
+                        <td>
+                          <DesktopCountValue>{client.pendingInvoicesCount || 0}</DesktopCountValue>
+                        </td>
+                        <td>
+                          <DesktopPayment $pending={Number(client.paymentPendingAmount || 0) > 0}>
+                            {formatCurrency(client.paymentPendingAmount || 0)}
+                          </DesktopPayment>
+                        </td>
+                      </ClickableRow>
+                    </Fragment>
+                  );
+                })
               )}
             </tbody>
           </Table>
-          <div style={{ padding: "0 16px 16px" }}>
-            <Pagination
-              page={page}
-              pages={pages}
-              total={total}
-              limit={10}
-              onPage={setPage}
-            />
-          </div>
         </ClientListTableWrap>
       </DesktopClientsView>
 
       {modalOpen && (
-        <ModalOverlay onClick={() => setModalOpen(false)}>
-          <Modal onSubmit={handleSave} onClick={(e) => e.stopPropagation()}>
+        <ModalOverlay $top onClick={() => setModalOpen(false)}>
+          <Modal $wide onSubmit={handleSave} onClick={(e) => e.stopPropagation()}>
             <ModalHeader>
               <h3>{editing ? "Edit Client" : "Add Client"}</h3>
               <button type="button" onClick={() => setModalOpen(false)}>
                 x
               </button>
             </ModalHeader>
-            <ModalBody>
+            <ModalBody $threeColumns>
               <Field>
                 Name
                 <input
@@ -3996,6 +4073,21 @@ export default function ClientManagement() {
                     setForm({ ...form, service: e.target.value })
                   }
                 />
+              </Field>
+              <Field>
+                Return Frequency
+                <select
+                  value={form.returnFrequency}
+                  onChange={(e) =>
+                    setForm({ ...form, returnFrequency: e.target.value })
+                  }
+                >
+                  {returnFrequencyOptions.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
               </Field>
               <Field>
                 Status

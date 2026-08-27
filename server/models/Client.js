@@ -27,6 +27,11 @@ const clientSchema = new mongoose.Schema(
     gstin: { type: String, trim: true, uppercase: true, default: "" },
     address: { type: String, trim: true, default: "" },
     service: { type: String, trim: true, default: "" },
+    returnFrequency: {
+      type: String,
+      enum: ["MONTHLY", "QUARTERLY", "YEARLY", "COMPOSITION", "NONE"],
+      default: "NONE",
+    },
     status: {
       type: String,
       enum: ["Active", "Inactive", "Prospect", "Closed"],
