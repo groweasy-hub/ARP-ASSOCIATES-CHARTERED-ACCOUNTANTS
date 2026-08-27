@@ -201,14 +201,16 @@ const MobileLogoutButton = styled.button`
   display: none;
 
   @media (max-width: 768px) {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     justify-content: center;
+    width: 100%;
     min-height: 34px;
-    margin-top: 2px;
+    margin: 0;
     padding: 0 12px;
-    border: 0;
-    background: transparent;
+    border: 1px solid rgba(180, 35, 24, 0.36);
+    border-radius: 10px;
+    background: #ffffff;
     color: #b42318;
     font: inherit;
     font-size: 0.72rem;
@@ -588,11 +590,6 @@ export default function Settings({ forcePasswordChange = false }) {
             <p>{admin?.customRole?.name || roleLabel(admin?.role)}</p>
             <small>{admin?.status || "Active"}</small>
           </ProfileIdentity>
-          {!editing && !forcePasswordChange && (
-            <MobileLogoutButton type="button" onClick={handleLogout}>
-              Logout
-            </MobileLogoutButton>
-          )}
         </ProfileRow>
 
         {!editing ? (
@@ -701,12 +698,17 @@ export default function Settings({ forcePasswordChange = false }) {
                 ? saving
                   ? "Updating..."
                   : "Verify OTP & Save"
-                : sendingOtp
-                  ? "Sending OTP..."
-                  : "Update Changes"}
+              : sendingOtp
+                ? "Sending OTP..."
+                : "Update Changes"}
           </Button>
         </Actions>
       </Card>
+      {!editing && !forcePasswordChange && (
+        <MobileLogoutButton type="button" onClick={handleLogout}>
+          Logout
+        </MobileLogoutButton>
+      )}
     </Page>
   );
 }

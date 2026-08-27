@@ -1047,6 +1047,26 @@ const OptionCard = styled.button`
     }
   }
 `;
+const HighlightOptionCard = styled(OptionCard)`
+  border-color: rgba(180, 83, 9, 0.34);
+  background: #fffbeb;
+  box-shadow: 0 10px 22px rgba(180, 83, 9, 0.08);
+  color: #92400e;
+
+  svg {
+    color: #b45309;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: #b45309;
+    background: #fff7d6;
+  }
+
+  &:disabled {
+    opacity: 0.68;
+    cursor: not-allowed;
+  }
+`;
 const DesktopTaskTableWrap = styled(TableWrap)`
   @media (max-width: 768px) {
     display: none;
@@ -1069,6 +1089,67 @@ const MobileTaskCard = styled.article`
   border-radius: 12px;
   background: #ffffff;
   box-shadow: 0 8px 22px rgba(11, 31, 60, 0.06);
+`;
+const StatusTracker = styled.div`
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  margin-bottom: 8px;
+`;
+const StatusStep = styled.div`
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: ${({ $state }) =>
+    $state === "done" || $state === "active" ? "#16a34a" : "#94a3b8"};
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 0;
+    right: 50%;
+    height: 2px;
+    background: ${({ $state }) =>
+      $state === "done" || $state === "active" ? "#16a34a" : "#d8e0ea"};
+    display: ${({ $first }) => ($first ? "none" : "block")};
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    right: 0;
+    height: 2px;
+    background: ${({ $state }) => ($state === "done" ? "#16a34a" : "#d8e0ea")};
+    display: ${({ $last }) => ($last ? "none" : "block")};
+  }
+
+  i {
+    position: relative;
+    z-index: 1;
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-radius: 999px;
+    background: ${({ $state }) =>
+      $state === "done" || $state === "active" ? "#16a34a" : "#ffffff"};
+    box-shadow: 0 0 0 3px #ffffff;
+  }
+
+  span {
+    max-width: 100%;
+    color: ${({ $state }) =>
+      $state === "done" || $state === "active" ? "#166534" : "#64748b"};
+    font-size: 0.48rem;
+    font-weight: 800;
+    line-height: 1.1;
+    text-align: center;
+  }
 `;
 const MobileTaskMetric = styled.button`
   min-width: 0;
@@ -1457,6 +1538,9 @@ const returnFrequencyOptions = [
   { value: "NONE", label: "None" },
 ];
 
+const monthlyDataReminderService =
+  "Email Request for Bank Statement, Sales Data, and Expenses Data";
+
 const complianceOptions = [
   { label: "GST Return", icon: faFileCircleCheck },
   { label: "GST Reconciliation", icon: faScaleBalanced },
@@ -1585,6 +1669,39 @@ const clientInitials = (client) =>
 const avatarColors = ["#0d2244", "#0058d8", "#f97316", "#087443", "#7c3aed"];
 const normalizeText = (value) => String(value || "").trim().toLowerCase();
 const normalizeServiceKey = (value) => normalizeText(value).replace(/[^a-z0-9]/g, "");
+const taskStatusSteps = [
+  { key: "new", label: "New" },
+  { key: "pending", label: "Pending" },
+  { key: "in-progress", label: "In Process" },
+  { key: "waiting", label: "Waiting" },
+  { key: "completed", label: "Completed" },
+];
+const taskStatusStepIndex = (status) =>
+  ({
+    "": 0,
+    pending: 1,
+    "in progress": 2,
+    "waiting for client": 3,
+    completed: 4,
+  })[normalizeText(status)] ?? 0;
+function TaskStatusTracker({ status }) {
+  const activeIndex = taskStatusStepIndex(status);
+  return (
+    <StatusTracker aria-label={`Task status: ${status || "New"}`}>
+      {taskStatusSteps.map((step, index) => (
+        <StatusStep
+          key={step.key}
+          $first={index === 0}
+          $last={index === taskStatusSteps.length - 1}
+          $state={index < activeIndex ? "done" : index === activeIndex ? "active" : "todo"}
+        >
+          <i />
+          <span>{step.label}</span>
+        </StatusStep>
+      ))}
+    </StatusTracker>
+  );
+}
 const taskMetricRows = (task) => {
   const lastComment = task.comments?.length ? task.comments[task.comments.length - 1] : null;
   return [
@@ -2010,6 +2127,13 @@ function ClientDetail({ canEditClient }) {
   };
   const selectedServiceTasks = serviceTaskRows(selectedComplianceService, "Compliance");
   const selectedNoticeTasks = serviceTaskRows(selectedNoticeService, "Notice");
+  const hasMonthlyDataReminder = clientTasks.some(
+    (task) =>
+      normalizeServiceKey(task.service) === normalizeServiceKey(monthlyDataReminderService) &&
+      task.recurrenceFrequency === "MONTHLY",
+  );
+  const showMonthlyDataReminderOption =
+    client?.returnFrequency === "MONTHLY" && !hasMonthlyDataReminder;
   const assignableEmployees = employees.filter((employee) =>
     canAssignTaskTo(admin, employee),
   );
@@ -2053,6 +2177,21 @@ function ClientDetail({ canEditClient }) {
     )
     .sort((a, b) => new Date(b.paidAt || 0) - new Date(a.paidAt || 0));
   const visibleBillingRows = showingPaymentHistory ? paymentHistoryRows : selectedBillingItems;
+  const createMonthlyDataReminder = async () => {
+    setSavingTask(true);
+    const res = await api.post(`/tasks/clients/${id}/monthly-data-reminder`, {});
+    setSavingTask(false);
+    if (res.success) {
+      toast.success(
+        res.alreadyExists
+          ? "Monthly data request reminder already exists"
+          : "Monthly data request reminder created",
+      );
+      loadClientTasks();
+    } else {
+      toast.error(res.message || "Unable to create monthly reminder");
+    }
+  };
   const taskHistoryRows = selectedTaskHistory
     ? [
         {
@@ -2388,6 +2527,29 @@ function ClientDetail({ canEditClient }) {
 
       {activeTab === "services" && (
         <Panel>
+          {showMonthlyDataReminderOption && (
+            <>
+              <ServicePanelHeader>
+                <div>
+                  <h3>Monthly Return Reminder</h3>
+                  <p>
+                    Create a repeating 1st-of-month reminder to email the client for bank statement,
+                    sales data, and expenses data.
+                  </p>
+                </div>
+              </ServicePanelHeader>
+              <OptionGrid>
+                <HighlightOptionCard
+                  disabled={savingTask}
+                  type="button"
+                  onClick={createMonthlyDataReminder}
+                >
+                  <FontAwesomeIcon icon={faEnvelope} />
+                  <span>Request Bank Statement, Sales Data & Expenses</span>
+                </HighlightOptionCard>
+              </OptionGrid>
+            </>
+          )}
           <ServicePanelHeader>
             <div>
               <h3>Compliance</h3>
@@ -2441,6 +2603,7 @@ function ClientDetail({ canEditClient }) {
                 <MobileServiceTasks>
                   {selectedServiceTasks.map((task) => (
                     <MobileTaskCard key={`mobile-${task.id}`}>
+                      <TaskStatusTracker status={task.workStatus} />
                       {taskMetricRows(task).map((row) => (
                         <MobileTaskMetric
                           key={`${task.id}-${row.label}`}
@@ -2594,6 +2757,7 @@ function ClientDetail({ canEditClient }) {
                 <MobileServiceTasks>
                   {selectedNoticeTasks.map((task) => (
                     <MobileTaskCard key={`mobile-${task.id}`}>
+                      <TaskStatusTracker status={task.workStatus} />
                       {taskMetricRows(task).map((row) => (
                         <MobileTaskMetric
                           key={`${task.id}-${row.label}`}

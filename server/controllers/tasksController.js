@@ -1,6 +1,7 @@
 const Task = require("../models/Task");
 const Admin = require("../models/Admin");
 const BillingItem = require("../models/BillingItem");
+const Client = require("../models/Client");
 const Notification = require("../models/Notification");
 const { ROLE_NAMES, isTopAdmin, roleLevel } = require("../config/permissions");
 const { writeAudit } = require("../utils/audit");
@@ -8,6 +9,10 @@ const { sendTaskAssignedNotification } = require("../services/pushNotificationSe
 
 const actorName = (admin) =>
   `${admin.firstName || ""} ${admin.lastName || ""}`.trim() || admin.email;
+
+const MONTHLY_CLIENT_DATA_SERVICE = "Email Request for Bank Statement, Sales Data, and Expenses Data";
+const MONTHLY_CLIENT_DATA_DESCRIPTION =
+  "Email the client and request bank statement, sales data, and expenses data.";
 
 const clientName = (client) => client?.companyName || client?.name || "Client";
 
@@ -33,6 +38,14 @@ const addDays = (date, days) => {
   copy.setHours(0, 0, 0, 0);
   copy.setDate(copy.getDate() + days);
   return copy;
+};
+
+const upcomingFirstOfMonth = () => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const first = new Date(today.getFullYear(), today.getMonth(), 1);
+  if (today <= first) return first;
+  return new Date(today.getFullYear(), today.getMonth() + 1, 1);
 };
 
 const nextRecurringDueDate = (sourceDate, frequency, now) => {
@@ -383,6 +396,65 @@ exports.createTask = async (req, res, next) => {
     await createTaskAssignedNotification(task);
     await sendTaskAssignedPushSafely(task, "TASK_ASSIGNED");
     await writeAudit(req, "TASK_CREATED", "TASKS", `${req.admin.email} assigned ${service}`);
+
+    res.status(201).json({ success: true, task: serialize(task) });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.createMonthlyClientDataReminder = async (req, res, next) => {
+  try {
+    const client = await Client.findById(req.params.clientId);
+    if (!client) return res.status(404).json({ success: false, message: "Client not found" });
+    if (client.returnFrequency !== "MONTHLY") {
+      return res.status(400).json({
+        success: false,
+        message: "This reminder is only available for Monthly Return clients",
+      });
+    }
+
+    const existing = await Task.findOne({
+      client: client._id,
+      service: MONTHLY_CLIENT_DATA_SERVICE,
+      recurrenceFrequency: "MONTHLY",
+      $or: [{ recurrenceRoot: null }, { recurrenceRoot: { $exists: false } }],
+    });
+    if (existing) {
+      await existing.populate("client", "name companyName");
+      await existing.populate("assignedTo", "firstName lastName email status");
+      await existing.populate("assignedBy", "firstName lastName email");
+      return res.json({ success: true, task: serialize(existing), alreadyExists: true });
+    }
+
+    const task = await Task.create({
+      client: client._id,
+      service: MONTHLY_CLIENT_DATA_SERVICE,
+      description: MONTHLY_CLIENT_DATA_DESCRIPTION,
+      taskType: "Reminder",
+      dueDate: upcomingFirstOfMonth(),
+      assignedTo: req.admin._id,
+      assignedBy: req.admin._id,
+      workStatus: "Pending",
+      workPreference: "High",
+      recurringMonthly: true,
+      recurrenceFrequency: "MONTHLY",
+      comments: [
+        {
+          text: "Monthly reminder created for requesting bank statement, sales data, and expenses data.",
+          status: "Pending",
+          author: req.admin._id,
+          authorName: actorName(req.admin),
+        },
+      ],
+    });
+
+    await task.populate("client", "name companyName");
+    await task.populate("assignedTo", "firstName lastName email status");
+    await task.populate("assignedBy", "firstName lastName email");
+    await createTaskAssignedNotification(task);
+    await sendTaskAssignedPushSafely(task, "TASK_ASSIGNED");
+    await writeAudit(req, "TASK_CREATED", "TASKS", `${req.admin.email} created monthly data request reminder`);
 
     res.status(201).json({ success: true, task: serialize(task) });
   } catch (err) {

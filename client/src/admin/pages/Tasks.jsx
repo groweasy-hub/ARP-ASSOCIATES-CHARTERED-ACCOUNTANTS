@@ -77,6 +77,66 @@ const Badge = styled.span`
   font-size: 0.68rem;
   font-weight: 800;
 `;
+const StatusTracker = styled.div`
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  margin: 12px 0 2px;
+`;
+const StatusStep = styled.div`
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: ${({ $state }) =>
+    $state === "done" || $state === "active" ? "#16a34a" : "#94a3b8"};
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 0;
+    right: 50%;
+    height: 2px;
+    background: ${({ $state }) =>
+      $state === "done" || $state === "active" ? "#16a34a" : "#d8e0ea"};
+    display: ${({ $first }) => ($first ? "none" : "block")};
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    right: 0;
+    height: 2px;
+    background: ${({ $state }) => ($state === "done" ? "#16a34a" : "#d8e0ea")};
+    display: ${({ $last }) => ($last ? "none" : "block")};
+  }
+
+  i {
+    position: relative;
+    z-index: 1;
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-radius: 999px;
+    background: ${({ $state }) =>
+      $state === "done" || $state === "active" ? "#16a34a" : "#ffffff"};
+    box-shadow: 0 0 0 3px #ffffff;
+  }
+
+  span {
+    max-width: 100%;
+    color: ${({ $state }) =>
+      $state === "done" || $state === "active" ? "#166534" : "#64748b"};
+    font-size: 0.48rem;
+    font-weight: 800;
+    line-height: 1.1;
+    text-align: center;
+  }
+`;
 const MetaGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -769,6 +829,40 @@ const statusOptions = [
   "Waiting for Client",
   "Completed",
 ];
+const taskStatusSteps = [
+  { key: "new", label: "New" },
+  { key: "pending", label: "Pending" },
+  { key: "in-progress", label: "In Process" },
+  { key: "waiting", label: "Waiting" },
+  { key: "completed", label: "Completed" },
+];
+const normalizeStatusText = (value) => String(value || "").trim().toLowerCase();
+const taskStatusStepIndex = (status) =>
+  ({
+    "": 0,
+    pending: 1,
+    "in progress": 2,
+    "waiting for client": 3,
+    completed: 4,
+  })[normalizeStatusText(status)] ?? 0;
+function TaskStatusTracker({ status }) {
+  const activeIndex = taskStatusStepIndex(status);
+  return (
+    <StatusTracker aria-label={`Task status: ${status || "New"}`}>
+      {taskStatusSteps.map((step, index) => (
+        <StatusStep
+          key={step.key}
+          $first={index === 0}
+          $last={index === taskStatusSteps.length - 1}
+          $state={index < activeIndex ? "done" : index === activeIndex ? "active" : "todo"}
+        >
+          <i />
+          <span>{step.label}</span>
+        </StatusStep>
+      ))}
+    </StatusTracker>
+  );
+}
 const statTones = {
   assigned: {
     color: "#0254a0",
@@ -1150,6 +1244,7 @@ export default function Tasks() {
                 </div>
                 <Badge>{task.workStatus}</Badge>
               </CardTop>
+              <TaskStatusTracker status={task.workStatus} />
               <MetaGrid>
                 <MetaItem>
                   <strong>Assigned To</strong>
@@ -1283,6 +1378,8 @@ export default function Tasks() {
                   </MobileChevron>
                 </MobileTaskHeader>
 
+                <TaskStatusTracker status={task.workStatus} />
+
                 <MobileDetailGrid>
                   <MobileDetailCell>
                     <i>{statIcons.assigned}</i>
@@ -1382,6 +1479,7 @@ export default function Tasks() {
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m9 18 6-6-6-6" /></svg>
                   </MobileChevron>
                 </MobileTaskHeader>
+                <TaskStatusTracker status={task.workStatus} />
                 <MobileCompactMeta>
                   <MobileCompactMetaItem>
                     <i>{statIcons.assigned}</i>
