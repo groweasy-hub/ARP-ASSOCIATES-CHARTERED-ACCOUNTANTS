@@ -39,10 +39,19 @@ const Grid = styled.div`
 const Card = styled.div`
   background: #fff;
   border: 1px solid
-    ${({ $focused }) => ($focused ? "rgba(2, 84, 160, 0.42)" : "rgba(13, 34, 68, 0.07)")};
+    ${({ $overdue, $focused }) =>
+      $overdue
+        ? "rgba(220, 38, 38, 0.78)"
+        : $focused
+          ? "rgba(2, 84, 160, 0.42)"
+          : "rgba(13, 34, 68, 0.07)"};
   border-radius: 10px;
-  box-shadow: ${({ $focused }) =>
-    $focused ? "0 8px 24px rgba(2, 84, 160, 0.14)" : "0 2px 10px rgba(11, 31, 60, 0.06)"};
+  box-shadow: ${({ $overdue, $focused }) =>
+    $overdue
+      ? "0 8px 24px rgba(220, 38, 38, 0.13)"
+      : $focused
+        ? "0 8px 24px rgba(2, 84, 160, 0.14)"
+        : "0 2px 10px rgba(11, 31, 60, 0.06)"};
   min-height: 214px;
   display: flex;
   flex-direction: column;
@@ -164,6 +173,21 @@ const MetaItem = styled.div`
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+`;
+const PriorityValue = styled.span`
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  color: ${({ $tone }) => $tone?.text || "#0d2244"} !important;
+  font-weight: 800;
+
+  svg {
+    flex: 0 0 auto;
+    width: 12px;
+    height: 12px;
+    color: ${({ $tone }) => $tone?.main || "currentColor"};
+    fill: currentColor;
   }
 `;
 const Form = styled.form`
@@ -437,10 +461,12 @@ const MobileTaskCard = styled.button`
   width: 100%;
   display: block;
   padding: 14px;
-  border: 1px solid rgba(13, 34, 68, 0.08);
+  border: 1px solid
+    ${({ $overdue }) => ($overdue ? "rgba(220, 38, 38, 0.78)" : "rgba(13, 34, 68, 0.08)")};
   border-radius: 14px;
   background: #ffffff;
-  box-shadow: 0 10px 24px rgba(11, 31, 60, 0.07);
+  box-shadow: ${({ $overdue }) =>
+    $overdue ? "0 10px 24px rgba(220, 38, 38, 0.13)" : "0 10px 24px rgba(11, 31, 60, 0.07)"};
   color: inherit;
   font: inherit;
   text-align: left;
@@ -561,10 +587,12 @@ const MobileTaskDescription = styled.div`
 
 const MobileExpandedTask = styled.div`
   padding: 16px;
-  border: 1px solid rgba(13, 34, 68, 0.08);
+  border: 1px solid
+    ${({ $overdue }) => ($overdue ? "rgba(220, 38, 38, 0.78)" : "rgba(13, 34, 68, 0.08)")};
   border-radius: 14px;
   background: #ffffff;
-  box-shadow: 0 10px 24px rgba(11, 31, 60, 0.07);
+  box-shadow: ${({ $overdue }) =>
+    $overdue ? "0 10px 24px rgba(220, 38, 38, 0.13)" : "0 10px 24px rgba(11, 31, 60, 0.07)"};
 `;
 
 const MobileDetailGrid = styled.div`
@@ -964,6 +992,18 @@ const isThisMonth = (value) => {
 
 const isCompletedTask = (task) => task.workStatus === "Completed";
 
+const startOfDay = (value = new Date()) => {
+  const date = new Date(value);
+  date.setHours(0, 0, 0, 0);
+  return date;
+};
+
+const isTaskOverdue = (task) => {
+  if (!task?.dueDate || isCompletedTask(task)) return false;
+  const dueDate = startOfDay(task.dueDate);
+  return !Number.isNaN(dueDate.getTime()) && dueDate < startOfDay();
+};
+
 const formatTaskDate = (value) => {
   if (!value) return "-";
   const date = new Date(value);
@@ -988,6 +1028,26 @@ const recurrenceOptions = [
   { value: "QUARTERLY", label: "Quarterly repeat" },
   { value: "YEARLY", label: "Yearly repeat" },
 ];
+
+const priorityColors = {
+  Low: { main: "#22C55E", text: "#15803D", border: "#BBF7D0", bg: "#ECFDF3" },
+  Medium: { main: "#F59E0B", text: "#B45309", border: "#FDE68A", bg: "#FFF8E6" },
+  High: { main: "#F97316", text: "#C2410C", border: "#FED7AA", bg: "#FFF1E8" },
+  Urgent: { main: "#EF4444", text: "#DC2626", border: "#FECACA", bg: "#FEF2F2" },
+};
+
+function PriorityDisplay({ value }) {
+  const priority = value || "Medium";
+  const tone = priorityColors[priority] || priorityColors.Medium;
+  return (
+    <PriorityValue $tone={tone}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m12 2 2.95 5.98 6.6.96-4.78 4.66 1.13 6.57L12 17.07l-5.9 3.1 1.13-6.57-4.78-4.66 6.6-.96L12 2Z" />
+      </svg>
+      {priority}
+    </PriorityValue>
+  );
+}
 
 export default function Tasks() {
   const [tasks, setTasks] = useState([]);
@@ -1233,6 +1293,7 @@ export default function Tasks() {
                 if (element) taskRefs.current[task.id] = element;
               }}
               $focused={String(task.id) === String(focusedTaskId)}
+              $overdue={isTaskOverdue(task)}
               onClick={() => openEditTask(task)}
             >
               <CardTop>
@@ -1264,7 +1325,7 @@ export default function Tasks() {
                 </MetaItem>
                 <MetaItem>
                   <strong>Preference</strong>
-                  <span>{task.workPreference || "-"}</span>
+                  <PriorityDisplay value={task.workPreference} />
                 </MetaItem>
               </MetaGrid>
               <Description>
@@ -1362,8 +1423,9 @@ export default function Tasks() {
         ) : (
           filteredTasks.map((task) => {
             const isOpen = selectedMobileTaskId === task.id;
+            const isOverdue = isTaskOverdue(task);
             return isOpen ? (
-              <MobileExpandedTask key={task.id}>
+              <MobileExpandedTask key={task.id} $overdue={isOverdue}>
                 <MobileTaskHeader>
                   <MobileTaskIcon>
                     {statIcons.pending}
@@ -1412,7 +1474,7 @@ export default function Tasks() {
                     </i>
                     <div>
                       <label>Preference</label>
-                      <span>{task.workPreference || "-"}</span>
+                      <PriorityDisplay value={task.workPreference} />
                     </div>
                   </MobileDetailCell>
                 </MobileDetailGrid>
@@ -1466,6 +1528,7 @@ export default function Tasks() {
               <MobileTaskCard
                 key={task.id}
                 type="button"
+                $overdue={isOverdue}
                 onClick={() => setSelectedMobileTaskId(task.id)}
               >
                 <MobileTaskHeader>
@@ -1503,7 +1566,7 @@ export default function Tasks() {
                     </i>
                     <div>
                       <label>Priority:</label>
-                      <span>{task.workPreference || "-"}</span>
+                      <PriorityDisplay value={task.workPreference} />
                     </div>
                   </MobileCompactMetaItem>
                 </MobileCompactMeta>

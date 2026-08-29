@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import styled, { keyframes } from "styled-components";
 import api from "../api";
 import { toast } from "../components/Toast";
@@ -690,6 +690,7 @@ export default function AdminLogin() {
     password: "",
     confirmPassword: "",
     otp: "",
+    resetToken: "",
     remember: Boolean(localStorage.getItem("arp_remember_email")),
   });
   const [loading, setLoading] = useState(false);
@@ -699,6 +700,18 @@ export default function AdminLogin() {
   const [otpSent, setOtpSent] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  useEffect(() => {
+    if (searchParams.get("reset") !== "1") return;
+    setForgotMode(true);
+    setOtpSent(Boolean(searchParams.get("token")));
+    setForm((current) => ({
+      ...current,
+      email: searchParams.get("email") || current.email,
+      resetToken: searchParams.get("token") || "",
+    }));
+  }, [searchParams]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -728,6 +741,7 @@ export default function AdminLogin() {
         email: form.email,
         newEmail: form.newEmail,
         otp: form.otp,
+        resetToken: form.resetToken,
         password: form.password,
         confirmPassword: form.confirmPassword,
       });
@@ -736,7 +750,7 @@ export default function AdminLogin() {
         toast.success(res.message || "Password updated successfully");
         setForgotMode(false);
         setOtpSent(false);
-        setForm((current) => ({ ...current, password: "", confirmPassword: "", otp: "", newEmail: "" }));
+        setForm((current) => ({ ...current, password: "", confirmPassword: "", otp: "", newEmail: "", resetToken: "" }));
       } else {
         setError(res.message || "Unable to reset password");
       }
@@ -865,12 +879,13 @@ export default function AdminLogin() {
                   <label htmlFor="admin-otp">OTP</label>
                   <Input
                     autoComplete="one-time-code"
+                    disabled={Boolean(form.resetToken)}
                     id="admin-otp"
                     inputMode="numeric"
                     maxLength={6}
                     name="otp"
-                    placeholder="Enter OTP from mail"
-                    required
+                    placeholder={form.resetToken ? "Reset link verified" : "Enter OTP from mail"}
+                    required={!form.resetToken}
                     value={form.otp}
                     onChange={(event) => setForm({ ...form, otp: event.target.value })}
                   />

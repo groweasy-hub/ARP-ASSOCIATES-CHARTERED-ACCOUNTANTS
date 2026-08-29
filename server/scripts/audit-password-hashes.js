@@ -3,12 +3,18 @@ require("dotenv").config();
 const connectDB = require("../config/db");
 const Admin = require("../models/Admin");
 
-const isStrongBcryptHash = (value = "") => /^\$2[aby]\$(1[2-9]|[2-9]\d)\$/.test(String(value));
+const isBcryptHash = (value = "") => /^\$2[aby]\$(\d{2})\$/.test(String(value));
+const bcryptRounds = (value = "") => {
+  const match = String(value).match(/^\$2[aby]\$(\d{2})\$/);
+  return match ? Number(match[1]) : 0;
+};
 const isMd5Hash = (value = "") => /^[a-f0-9]{32}$/i.test(String(value));
 const isSha1Hash = (value = "") => /^[a-f0-9]{40}$/i.test(String(value));
 
 const classifyPasswordStorage = (value = "") => {
-  if (isStrongBcryptHash(value)) return "bcrypt-12-or-better";
+  if (isBcryptHash(value)) {
+    return bcryptRounds(value) >= 12 ? "bcrypt-12-or-better" : "weak-bcrypt";
+  }
   if (isMd5Hash(value)) return "md5";
   if (isSha1Hash(value)) return "sha1";
   return "plain-or-unsupported";

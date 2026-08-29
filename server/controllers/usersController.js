@@ -117,7 +117,10 @@ exports.createUser = async (req, res, next) => {
 
     res.status(201).json({ success: true, user: serialize(user, req.admin) });
   } catch (err) {
-    if (err.code === 11000) err.message = REGISTRATION_FAILURE_MESSAGE;
+    if (err.code === 11000) {
+      err.message = REGISTRATION_FAILURE_MESSAGE;
+      err.statusCode = 400;
+    }
     next(err);
   }
 };
@@ -191,7 +194,10 @@ exports.updateUser = async (req, res, next) => {
     if (previousProfileImagePublicId) await deleteProfileImage(previousProfileImagePublicId);
     res.json({ success: true, user: serialize(user, req.admin) });
   } catch (err) {
-    if (err.code === 11000) err.message = REGISTRATION_FAILURE_MESSAGE;
+    if (err.code === 11000) {
+      err.message = REGISTRATION_FAILURE_MESSAGE;
+      err.statusCode = 400;
+    }
     next(err);
   }
 };

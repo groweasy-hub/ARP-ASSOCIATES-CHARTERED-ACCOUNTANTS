@@ -12,6 +12,7 @@ const USER_LOOKUP_FAILURE_MESSAGE = "User request could not be completed";
 
 const LOGIN_WINDOW_MS = 60 * 1000;
 const LOGIN_RATE_LIMIT = 10;
+const BCRYPT_MIN_ROUNDS = 12;
 const ACCOUNT_LOCK_MS = 15 * 60 * 1000;
 const MAX_PROGRESSIVE_DELAY_MS = 10 * 1000;
 
@@ -118,8 +119,14 @@ const passwordResetSchema = z.object({
     .pipe(z.string().max(254)),
   otp: z
     .string()
+    .optional()
     .transform((value) => sanitizeText(value, /[^0-9]/g))
-    .pipe(z.string().length(6)),
+    .pipe(z.string().max(6)),
+  resetToken: z
+    .string()
+    .optional()
+    .transform((value) => sanitizeText(value || "", /[^a-fA-F0-9]/g))
+    .pipe(z.string().max(128)),
   password: passwordSchema,
   confirmPassword: passwordSchema,
 });
@@ -156,6 +163,15 @@ const logValidationFailure = (context, error, req) => {
   });
 };
 
+const logLoginThrottle = (context, req, details = {}) => {
+  console.warn("[auth-login-throttled]", {
+    context,
+    ip: req?.ip,
+    path: req?.originalUrl,
+    ...details,
+  });
+};
+
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const validateAuthBody = (schema, body, context, req) => {
@@ -186,6 +202,7 @@ const loginRateLimiter = (req, res, next) => {
   ipLoginAttempts.set(key, entry);
 
   if (entry.count > LOGIN_RATE_LIMIT) {
+    logLoginThrottle("ip-rate-limit", req, { resetAt: new Date(entry.resetAt).toISOString() });
     return res.status(429).json({ success: false, message: LOGIN_FAILURE_MESSAGE });
   }
   next();
@@ -227,7 +244,11 @@ const clearLoginFailures = (identifier = "") => {
   accountLoginAttempts.delete(key);
 };
 
-const isBcryptHash = (value = "") => /^\$2[aby]\$(1[2-9]|[2-9]\d)\$/.test(String(value));
+const isAnyBcryptHash = (value = "") => /^\$2[aby]\$(\d{2})\$/.test(String(value));
+const bcryptRounds = (value = "") => {
+  const match = String(value).match(/^\$2[aby]\$(\d{2})\$/);
+  return match ? Number(match[1]) : 0;
+};
 const isMd5Hash = (value = "") => /^[a-f0-9]{32}$/i.test(String(value));
 const isSha1Hash = (value = "") => /^[a-f0-9]{40}$/i.test(String(value));
 
@@ -240,8 +261,13 @@ const constantTimeEqual = (left = "", right = "") => {
 const verifyAndMigratePassword = async (admin, candidatePassword) => {
   const storedPassword = String(admin.password || "");
   const candidate = String(candidatePassword || "");
-  if (isBcryptHash(storedPassword)) {
-    return bcrypt.compare(candidate, storedPassword);
+  if (isAnyBcryptHash(storedPassword)) {
+    const matches = await bcrypt.compare(candidate, storedPassword);
+    if (matches && bcryptRounds(storedPassword) < BCRYPT_MIN_ROUNDS) {
+      admin.password = candidate;
+      await admin.save();
+    }
+    return matches;
   }
 
   let matches = false;
@@ -262,6 +288,7 @@ const verifyAndMigratePassword = async (admin, candidatePassword) => {
 
 module.exports = {
   AUTH_VALIDATION_FAILURE_MESSAGE,
+  BCRYPT_MIN_ROUNDS,
   LOGIN_FAILURE_MESSAGE,
   PASSWORD_RESET_RESPONSE,
   PASSWORD_UPDATE_FAILURE_MESSAGE,

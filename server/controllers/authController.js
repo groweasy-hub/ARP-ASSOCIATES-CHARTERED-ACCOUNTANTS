@@ -70,6 +70,7 @@ const normalizeEmail = (email = "") => String(email).trim().toLowerCase();
 const normalizeEmployeeId = (employeeId = "") => String(employeeId).trim().toUpperCase();
 const makeOtp = () => String(crypto.randomInt(100000, 1000000));
 const hashOtp = (otp) => crypto.createHash("sha256").update(String(otp)).digest("hex");
+const hashResetToken = (token) => crypto.createHash("sha256").update(String(token)).digest("hex");
 const fullName = (admin) => `${admin.firstName || ""} ${admin.lastName || ""}`.trim() || admin.email;
 
 const saveOtp = async (admin, purpose) => {
@@ -95,18 +96,24 @@ const clearOtp = (admin) => {
   admin.otpExpires = undefined;
 };
 
-const buildResetLink = (admin) => {
+const buildResetLink = (admin, token = "") => {
   const baseUrl = process.env.CLIENT_URL || process.env.FRONTEND_URL || "http://localhost:3000";
-  return `${baseUrl.replace(/\/$/, "")}/login?reset=1&email=${encodeURIComponent(admin.email)}`;
+  const params = new URLSearchParams({ reset: "1", email: admin.email });
+  if (token) params.set("token", token);
+  return `${baseUrl.replace(/\/$/, "")}/login?${params.toString()}`;
 };
 
 const sendLockoutNotification = async (admin) => {
   if (!admin || !isEmailConfigured()) return;
   try {
+    const resetToken = crypto.randomBytes(32).toString("hex");
+    admin.passwordResetToken = hashResetToken(resetToken);
+    admin.passwordResetExpires = new Date(Date.now() + 15 * 60 * 1000);
+    await admin.save({ validateBeforeSave: false });
     await sendSecurityAlertEmail({
       to: admin.email,
       name: fullName(admin),
-      resetLink: buildResetLink(admin),
+      resetLink: buildResetLink(admin, resetToken),
     });
   } catch (error) {
     console.warn("[auth-lockout-email-failed]", { adminId: String(admin._id), code: error.code });
@@ -311,14 +318,19 @@ exports.resetPasswordWithOtp = async (req, res, next) => {
     }
     const email = normalizeEmail(validation.data.email);
     const newEmail = normalizeEmail(validation.data.newEmail);
-    const { otp, password, confirmPassword } = validation.data;
+    const { otp, resetToken, password, confirmPassword } = validation.data;
 
     if (password !== confirmPassword) return res.status(400).json({ success: false, message: PASSWORD_UPDATE_FAILURE_MESSAGE });
 
     const admin = await Admin.findOne({ email });
     if (!admin) return res.status(400).json({ success: false, message: PASSWORD_UPDATE_FAILURE_MESSAGE });
 
-    const otpError = validateOtp(admin, otp, "forgot-password");
+    const hasValidResetToken =
+      resetToken &&
+      admin.passwordResetToken &&
+      admin.passwordResetExpires?.getTime() > Date.now() &&
+      constantTimeEqual(hashResetToken(resetToken), admin.passwordResetToken);
+    const otpError = hasValidResetToken ? "" : validateOtp(admin, otp, "forgot-password");
     if (otpError) return res.status(400).json({ success: false, message: PASSWORD_UPDATE_FAILURE_MESSAGE });
 
     if (newEmail && newEmail !== admin.email) {
@@ -337,7 +349,10 @@ exports.resetPasswordWithOtp = async (req, res, next) => {
     await writeAudit({ ...req, admin }, "PASSWORD_RESET_COMPLETED", "AUTH", `${admin.email} reset password with OTP`);
     res.json({ success: true, message: "Password updated successfully. Please sign in again." });
   } catch (err) {
-    if (err.code === 11000) err.message = PASSWORD_UPDATE_FAILURE_MESSAGE;
+    if (err.code === 11000) {
+      err.message = PASSWORD_UPDATE_FAILURE_MESSAGE;
+      err.statusCode = 400;
+    }
     next(err);
   }
 };
@@ -408,7 +423,10 @@ exports.updateProfileWithOtp = async (req, res, next) => {
     await writeAudit(req, "PROFILE_UPDATED", "AUTH", `${req.admin.email} updated profile with OTP`);
     res.json({ success: true, message: "Profile updated successfully", admin: publicUser(req.admin) });
   } catch (err) {
-    if (err.code === 11000) err.message = PROFILE_UPDATE_FAILURE_MESSAGE;
+    if (err.code === 11000) {
+      err.message = PROFILE_UPDATE_FAILURE_MESSAGE;
+      err.statusCode = 400;
+    }
     next(err);
   }
 };

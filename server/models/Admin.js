@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const { ROLE_NAMES } = require("../config/permissions");
-const { verifyAndMigratePassword } = require("../utils/authSecurity");
+const { BCRYPT_MIN_ROUNDS, verifyAndMigratePassword } = require("../utils/authSecurity");
 
 const adminSchema = new mongoose.Schema(
   {
@@ -49,7 +49,9 @@ adminSchema.set("toJSON", {
 
 adminSchema.pre("save", async function (next) {
   if (!this.isModified("password")) return next();
-  this.password = await bcrypt.hash(this.password, 12);
+  const existingStrongHashPattern = new RegExp(`^\\$2[aby]\\$(${BCRYPT_MIN_ROUNDS}|1[3-9]|[2-9]\\d)\\$`);
+  if (existingStrongHashPattern.test(String(this.password || ""))) return next();
+  this.password = await bcrypt.hash(this.password, BCRYPT_MIN_ROUNDS);
   next();
 });
 
