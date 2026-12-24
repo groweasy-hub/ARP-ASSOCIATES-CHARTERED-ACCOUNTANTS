@@ -1,23 +1,36 @@
+// Admin palette: the Sita Shelters admin layout (solid sidebar, flat bordered
+// surfaces, quiet off-white canvas) expressed in ARP Associates' navy/blue.
 const adminColors = {
   primary: "#0254a0",
   primaryHover: "#024987",
-  primarySoft: "#f6fbff",
+  primarySoft: "#eef4fb",
   primaryMuted: "rgba(2, 84, 160, 0.18)",
   secondary: "#2c649c",
   ink: "#0d2244",
-  text: "#33425e",
-  muted: "#64748b",
-  subtle: "#77849a",
+  text: "#3b4a63",
+  muted: "#5d6b80",
+  subtle: "#7b8799",
   surface: "#ffffff",
-  canvas: "#f0f4f8",
-  adminCanvas: "#eef3f9",
-  adminHeader: "#071e49",
-  border: "rgba(13, 34, 68, 0.08)",
-  borderStrong: "rgba(13, 34, 68, 0.16)",
-  overlay: "rgba(11, 31, 60, 0.45)",
-  success: "#15803d",
-  warning: "#b45309",
-  danger: "#dc2626",
+  surfaceMuted: "#f2f5f9",
+  surfaceHover: "#e9eef5",
+  canvas: "#f6f8fb",
+  adminCanvas: "#f6f8fb",
+  adminHeader: "#082b5c",
+  border: "#dfe5ec",
+  borderStrong: "#c9d2dd",
+  overlay: "rgba(8, 23, 48, 0.5)",
+  success: "#2f7a52",
+  warning: "#9a5b16",
+  danger: "#b42318",
+  info: "#2f6690",
+
+  sidebar: "#082b5c",
+  sidebarForeground: "#f5f9ff",
+  sidebarMuted: "#b4c5dc",
+  sidebarAccent: "#0254a0",
+  sidebarHover: "#0e3a73",
+  sidebarBorder: "#24487a",
+  sidebarHighlight: "#dbe8f7",
 };
 
 const adminSpacing = {
@@ -41,14 +54,14 @@ const adminSpacing = {
 const adminRadius = {
   sm: "4px",
   md: "8px",
-  lg: "12px",
-  xl: "16px",
-  xxl: "24px",
+  lg: "8px",
+  xl: "8px",
+  xxl: "8px",
   pill: "999px",
-  input: "12px",
-  button: "12px",
-  card: "20px",
-  modal: "24px",
+  input: "4px",
+  button: "4px",
+  card: "8px",
+  modal: "8px",
   full: "999px",
 };
 
@@ -74,9 +87,9 @@ const adminMedia = {
 };
 
 const adminTypography = {
-  fontHeading: "var(--font-heading), sans-serif",
-  fontBody: "var(--font-body), sans-serif",
-  fontMono: "var(--font-mono), monospace",
+  fontHeading: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  fontBody: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  fontMono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
   size: {
     xs: "12px",
     sm: "14px",
@@ -98,9 +111,9 @@ const adminTypography = {
   weight: {
     light: 300,
     regular: 400,
-    medium: 400,
-    semibold: 400,
-    bold: 400,
+    medium: 500,
+    semibold: 600,
+    bold: 650,
   },
   lineHeight: {
     tight: 1.2,
@@ -120,12 +133,12 @@ const adminTypography = {
 };
 
 const adminShadows = {
-  sm: "0 1px 2px rgba(15, 23, 42, 0.06)",
-  md: "0 4px 12px rgba(15, 23, 42, 0.08)",
-  lg: "0 12px 24px rgba(15, 23, 42, 0.12)",
-  xl: "0 24px 48px rgba(15, 23, 42, 0.16)",
+  sm: "0 1px 2px rgba(13, 34, 68, 0.05)",
+  md: "0 2px 8px rgba(13, 34, 68, 0.07)",
+  lg: "0 10px 24px rgba(13, 34, 68, 0.1)",
+  xl: "0 18px 42px rgba(13, 34, 68, 0.16)",
   focusRing: `0 0 0 3px ${adminColors.primaryMuted}`,
-  card: "0 4px 12px rgba(15, 23, 42, 0.08)",
+  card: "0 2px 8px rgba(13, 34, 68, 0.07)",
   glow: "0 0 60px rgba(2, 84, 160, 0.16)",
   glowStrong: "0 0 100px rgba(2, 84, 160, 0.22)",
 };

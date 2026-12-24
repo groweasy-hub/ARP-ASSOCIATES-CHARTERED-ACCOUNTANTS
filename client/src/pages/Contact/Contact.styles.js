@@ -13,7 +13,7 @@ export const ContactPage = styled.section`
   }
 `;
 
-export const ContactHero = styled.div`
+export const ContactHero = styled.div.attrs({ "data-page-hero": "" })`
   position: relative;
   display: grid;
   align-items: center;

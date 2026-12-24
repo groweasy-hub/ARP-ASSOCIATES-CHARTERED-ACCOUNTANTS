@@ -6,41 +6,53 @@ import { useAuth } from "../context/AuthContext";
 import { roleLabel } from "../permissions";
 import EnableNotifications from "./EnableNotifications";
 
-const fadeIn = keyframes`from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}`;
-const fadeUp = keyframes`from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}`;
+/*
+ * Admin shell modelled on the Sita Shelters workspace: a solid brand sidebar
+ * grouped into titled sections and collapsible to an icon rail, a quiet
+ * sticky header with breadcrumbs, and flat bordered content on an
+ * off-white canvas. Colours come from adminTheme (ARP navy/blue).
+ */
+
+const SIDEBAR_WIDTH = "16.5rem";
+const SIDEBAR_COLLAPSED = "4.75rem";
+const COLLAPSE_KEY = "arp-admin-sidebar-collapsed";
+
+const fadeUp = keyframes`from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}`;
 
 const Shell = styled.div`
-  display: flex;
   width: 100%;
   max-width: 100%;
   min-width: 0;
   min-height: 100vh;
   background: ${({ theme }) => theme.colors.canvas};
+  color: ${({ theme }) => theme.colors.ink};
   font-family: ${({ theme }) => theme.typography.fontBody};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
-    display: block;
     height: 100vh;
     overflow: hidden;
-    background: ${({ theme }) => theme.colors.adminHeader};
+    background: ${({ theme }) => theme.colors.sidebar};
   }
 `;
 
 const Sidebar = styled.aside`
   position: fixed;
-  top: 0; left: 0; bottom: 0;
-  width: 220px;
-  background:
-    radial-gradient(circle at 0% 0%, rgba(32, 118, 255, 0.18), transparent 38%),
-    linear-gradient(180deg, #041b43 0%, #05285f 48%, #04245a 100%);
-  display: flex;
-  flex-direction: column;
+  inset: 0 auto 0 0;
   z-index: ${({ theme }) => theme.zIndex.header};
-  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.22), 10px 0 34px rgba(2, 20, 54, 0.18);
-  transition: transform ${({ theme }) => theme.motion.duration.base} ${({ theme }) => theme.motion.easing.spring};
+  display: flex;
+  width: ${({ $collapsed }) => ($collapsed ? SIDEBAR_COLLAPSED : SIDEBAR_WIDTH)};
+  flex-direction: column;
+  color: ${({ theme }) => theme.colors.sidebarForeground};
+  background: ${({ theme }) => theme.colors.sidebar};
+  border-right: 1px solid ${({ theme }) => theme.colors.sidebarBorder};
+  transition:
+    width 200ms ease,
+    transform 200ms ease;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.laptop}) {
+    width: ${SIDEBAR_WIDTH};
     transform: ${({ $open }) => ($open ? "translateX(0)" : "translateX(-100%)")};
+    box-shadow: ${({ $open, theme }) => ($open ? theme.shadows.xl : "none")};
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
@@ -48,148 +60,225 @@ const Sidebar = styled.aside`
   }
 `;
 
-const SidebarLogo = styled.div`
-  padding: 20px 18px 18px;
-  min-height: 72px;
-  box-sizing: border-box;
-  border-bottom: 1px solid rgba(255,255,255,0.12);
+const Brand = styled.div`
+  display: flex;
+  height: 4.5rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: ${({ $collapsed }) => ($collapsed ? "center" : "flex-start")};
+  gap: 0.75rem;
+  padding: ${({ $collapsed }) => ($collapsed ? "0 0.75rem" : "0 1.25rem")};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.sidebarBorder};
+`;
 
-  h1 {
-    margin: 0;
-    color: #fff;
-    font-size: 0.92rem;
-    line-height: 1.15;
-    font-weight: ${({ theme }) => theme.typography.weight.bold};
-    letter-spacing: 0;
+const BrandMark = styled.span`
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  border-radius: ${({ theme }) => theme.radius.md};
+  background: #ffffff;
+
+  img {
+    width: 82%;
+    height: 82%;
+    object-fit: contain;
+  }
+`;
+
+const BrandText = styled.div`
+  min-width: 0;
+
+  strong {
+    display: block;
+    overflow: hidden;
+    color: ${({ theme }) => theme.colors.sidebarForeground};
+    font-size: 0.9rem;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   span {
     display: block;
-    margin-top: 5px;
-    color: rgba(255,255,255,0.58);
-    font-size: 0.62rem;
-    letter-spacing: 0.08em;
+    margin-top: 0.2rem;
+    color: ${({ theme }) => theme.colors.sidebarMuted};
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
   }
 `;
 
 const Nav = styled.nav`
+  min-height: 0;
   flex: 1;
-  padding: 18px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  padding: 1rem 0.75rem;
   overflow-y: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+`;
+
+const Section = styled.div`
+  margin-top: ${({ $first }) => ($first ? 0 : "1.25rem")};
+  padding-top: ${({ $first }) => ($first ? 0 : "1rem")};
+  border-top: ${({ $first, theme }) =>
+    $first ? 0 : `1px solid ${theme.colors.sidebarBorder}`};
+`;
+
+const SectionTitle = styled.p`
+  margin: 0 0 0.5rem;
+  padding: 0 0.5rem;
+  color: ${({ theme }) => theme.colors.sidebarMuted};
+  font-size: 0.61rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+`;
+
+const NavList = styled.div`
+  display: grid;
+  gap: 0.125rem;
 `;
 
 const NavItem = styled(NavLink)`
   position: relative;
   display: flex;
+  min-height: 2.25rem;
   align-items: center;
-  gap: 10px;
-  min-height: 34px;
-  padding: 0 14px;
-  border-radius: 5px;
-  color: rgba(255,255,255,0.92);
+  justify-content: ${({ $collapsed }) => ($collapsed ? "center" : "flex-start")};
+  gap: ${({ $collapsed }) => ($collapsed ? 0 : "0.75rem")};
+  padding: ${({ $collapsed }) => ($collapsed ? "0 0.5rem" : "0 0.625rem")};
+  border-radius: ${({ theme }) => theme.radius.sm};
+  color: ${({ theme }) => theme.colors.sidebarMuted};
+  font-size: 0.8rem;
   text-decoration: none;
-  font-size: 0.78rem;
-  font-weight: ${({ theme }) => theme.typography.weight.medium};
-  transition: all ${({ theme }) => theme.motion.duration.fast} ${({ theme }) => theme.motion.easing.standard};
-  animation: ${fadeIn} 0.3s ease both;
+  transition:
+    color 150ms ease,
+    background 150ms ease;
 
   &:hover {
-    background: rgba(255,255,255,0.08);
-    color: #fff;
+    color: ${({ theme }) => theme.colors.sidebarForeground};
+    background: ${({ theme }) => theme.colors.sidebarHover};
   }
 
   &.active {
-    background: linear-gradient(90deg, rgba(25, 100, 218, 0.96), rgba(0, 170, 255, 0.96));
-    color: #fff;
-    box-shadow: 0 12px 26px rgba(0, 128, 255, 0.28);
+    color: ${({ theme }) => theme.colors.sidebarForeground};
+    background: ${({ theme }) => theme.colors.sidebarAccent};
   }
 
-  &.active::after {
+  &.active::before {
     content: "";
     position: absolute;
-    top: 3px;
-    right: -1px;
-    width: 4px;
-    height: calc(100% - 6px);
-    border-radius: 999px;
-    background: #08d8ff;
-    box-shadow: 0 0 14px rgba(8, 216, 255, 0.9);
+    inset: 0.5rem auto 0.5rem 0;
+    width: 2px;
+    background: ${({ theme }) => theme.colors.sidebarHighlight};
   }
 
-  svg { width: 15px; height: 15px; flex-shrink: 0; stroke-width: 1.9; }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.sidebarForeground};
+    outline-offset: 1px;
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+    stroke-width: 1.75;
+  }
 `;
 
 const NavLabel = styled.span`
   min-width: 0;
   flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
 const CountBadge = styled.span`
-  min-width: 17px;
-  height: 17px;
   display: inline-flex;
+  min-width: 1.15rem;
+  height: 1.15rem;
   align-items: center;
   justify-content: center;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: #176dff;
-  color: #ffffff;
+  padding: 0 0.35rem;
+  border-radius: ${({ theme }) => theme.radius.pill};
+  background: ${({ theme }) => theme.colors.sidebarHighlight};
+  color: ${({ theme }) => theme.colors.sidebar};
   font-size: 0.62rem;
-  font-weight: 900;
   line-height: 1;
 `;
 
-const SidebarFooter = styled.div`
-  margin: 0 16px;
-  padding: 20px 0 24px;
-  border-top: 1px solid rgba(255,255,255,0.16);
+const RailDot = styled.span`
+  position: absolute;
+  top: 0.4rem;
+  right: 0.55rem;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: ${({ theme }) => theme.colors.sidebarHighlight};
 `;
 
-const LogoutBtn = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 34px;
-  padding: 0 0;
-  border-radius: 5px;
-  background: none;
-  border: none;
-  color: rgba(255,255,255,0.92);
-  font-size: 0.78rem;
-  font-weight: ${({ theme }) => theme.typography.weight.medium};
-  cursor: pointer;
-  transition: all ${({ theme }) => theme.motion.duration.fast} ${({ theme }) => theme.motion.easing.standard};
-  font-family: inherit;
-  &:hover { color: #fff; }
+const SidebarFooter = styled.div`
+  display: grid;
+  flex: 0 0 auto;
+  gap: 0.125rem;
+  padding: 0.75rem;
+  border-top: 1px solid ${({ theme }) => theme.colors.sidebarBorder};
+`;
 
-  svg { width: 15px; height: 15px; stroke-width: 1.9; }
+const FooterButton = styled.button`
+  display: flex;
+  width: 100%;
+  height: 2.25rem;
+  align-items: center;
+  justify-content: ${({ $collapsed }) => ($collapsed ? "center" : "flex-start")};
+  gap: 0.75rem;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: ${({ theme }) => theme.radius.sm};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.sidebarMuted};
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.sidebarHover};
+    color: ${({ theme }) => theme.colors.sidebarForeground};
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+  }
+`;
+
+const CollapseButton = styled(FooterButton)`
+  @media (max-width: ${({ theme }) => theme.breakpoints.laptop}) {
+    display: none;
+  }
 `;
 
 const Main = styled.div`
-  margin-left: 220px;
-  flex: 1;
-  min-width: 0;
-  width: auto;
-  max-width: calc(100% - 220px);
   display: flex;
-  flex-direction: column;
+  min-width: 0;
   min-height: 100vh;
+  flex-direction: column;
+  padding-left: ${({ $collapsed }) => ($collapsed ? SIDEBAR_COLLAPSED : SIDEBAR_WIDTH)};
+  transition: padding-left 200ms ease;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.laptop}) {
-    margin-left: 0;
-    max-width: 100%;
+    padding-left: 0;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
-    width: 100%;
-    max-width: 100%;
     height: 100vh;
-    min-height: 100vh;
     overflow: hidden;
   }
 `;
@@ -199,20 +288,164 @@ const Header = styled.header`
   top: 0;
   z-index: 100;
   display: flex;
+  height: 4.5rem;
   align-items: center;
-  justify-content: space-between;
-  gap: ${({ theme }) => theme.spacing[16]};
-  padding: 0 ${({ theme }) => theme.spacing[24]};
-  min-width: 0;
-  max-width: 100%;
-  height: 72px;
-  background: rgba(255,255,255,0.95);
-  backdrop-filter: blur(12px);
+  gap: 0.75rem;
+  padding: 0 1.5rem;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border};
-  box-shadow: ${({ theme }) => theme.shadows.sm};
+  background: rgba(246, 248, 251, 0.95);
+  backdrop-filter: blur(12px);
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.lg}) {
+    padding-inline: 2rem;
+  }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
     display: none;
+  }
+`;
+
+const MenuBtn = styled.button`
+  display: none;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: ${({ theme }) => theme.radius.sm};
+  background: none;
+  color: ${({ theme }) => theme.colors.ink};
+  cursor: pointer;
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.surfaceHover};
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.laptop}) {
+    display: inline-flex;
+  }
+`;
+
+const Crumbs = styled.nav`
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  color: ${({ theme }) => theme.colors.muted};
+  font-size: 0.8rem;
+
+  span[aria-current] {
+    overflow: hidden;
+    color: ${({ theme }) => theme.colors.ink};
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  svg {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+    color: ${({ theme }) => theme.colors.subtle};
+  }
+`;
+
+const IconButton = styled(NavLink)`
+  position: relative;
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: ${({ theme }) => theme.radius.sm};
+  color: ${({ theme }) => theme.colors.text};
+  text-decoration: none;
+
+  &:hover,
+  &.active {
+    background: ${({ theme }) => theme.colors.surfaceHover};
+    color: ${({ theme }) => theme.colors.ink};
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+`;
+
+const UnreadDot = styled.span`
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: ${({ theme }) => theme.colors.warning};
+  box-shadow: 0 0 0 2px ${({ theme }) => theme.colors.canvas};
+`;
+
+const Divider = styled.div`
+  width: 1px;
+  height: 1.25rem;
+  margin: 0 0.25rem;
+  background: ${({ theme }) => theme.colors.border};
+`;
+
+const UserChip = styled(NavLink)`
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  border-radius: ${({ theme }) => theme.radius.md};
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.surfaceHover};
+  }
+`;
+
+const Avatar = styled.span`
+  display: flex;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: ${({ theme }) => theme.radius.sm};
+  background: ${({ theme }) => theme.colors.primary};
+  color: #ffffff;
+  font-size: 0.75rem;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+`;
+
+const UserText = styled.span`
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+
+  strong {
+    overflow: hidden;
+    max-width: 11rem;
+    color: ${({ theme }) => theme.colors.ink};
+    font-size: 0.8rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    color: ${({ theme }) => theme.colors.muted};
+    font-size: 0.7rem;
   }
 `;
 
@@ -221,121 +454,74 @@ const MobileHeader = styled.header`
 
   @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
+    inset: 0 0 auto 0;
     z-index: ${({ theme }) => theme.zIndex.header};
     display: flex;
+    min-height: 88px;
     align-items: center;
     justify-content: space-between;
-    gap: ${({ theme }) => theme.spacing[16]};
-    min-height: 88px;
+    gap: 1rem;
     padding: 12px 18px 14px;
-    background: radial-gradient(circle at 72% 0%, rgba(12, 92, 173, 0.34), transparent 36%), ${({ theme }) => theme.colors.adminHeader};
-    color: #ffffff;
+    background: ${({ theme }) => theme.colors.sidebar};
+    color: ${({ theme }) => theme.colors.sidebarForeground};
   }
 `;
 
-const MobileHeaderLeft = styled.div`
+const MobileTitle = styled.div`
   display: flex;
-  align-items: center;
   min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
 
   h1 {
     margin: 0;
-    color: #ffffff;
-    font-size: ${({ theme }) => theme.typography.size.xl};
-    font-weight: ${({ theme }) => theme.typography.weight.bold};
-    line-height: ${({ theme }) => theme.typography.lineHeight.tight};
+    color: ${({ theme }) => theme.colors.sidebarForeground};
+    font-size: 1.05rem;
+    line-height: 1.2;
   }
 
   p {
-    margin: ${({ theme }) => theme.spacing[4]} 0 0;
-    color: rgba(255, 255, 255, 0.78);
-    font-size: ${({ theme }) => theme.typography.size.xs};
+    margin: 0.2rem 0 0;
+    color: ${({ theme }) => theme.colors.sidebarMuted};
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 `;
 
-const MobileAdmin = styled.div`
+const MobileActions = styled.div`
   display: flex;
-  align-items: center;
-  gap: ${({ theme }) => theme.spacing[8]};
-  min-width: 0;
   flex-shrink: 0;
-
-  strong {
-    display: block;
-    max-width: 130px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: #ffffff;
-    font-size: ${({ theme }) => theme.typography.size.xs};
-  }
-
-  span {
-    display: block;
-    color: rgba(255, 255, 255, 0.76);
-    font-size: ${({ theme }) => theme.typography.size.xs};
-    margin-top: 2px;
-  }
-`;
-
-const MenuBtn = styled.button`
-  display: none;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 6px;
-  color: #0d2244;
-  @media (max-width: ${({ theme }) => theme.breakpoints.laptop}) { display: flex; align-items: center; }
-`;
-
-const HeaderTitle = styled.h2`
-  margin: 0;
-  color: ${({ theme }) => theme.colors.ink};
-  font-size: ${({ theme }) => theme.typography.size.sm};
-  font-weight: ${({ theme }) => theme.typography.weight.semibold};
-`;
-
-const AdminInfo = styled.div`
-  display: flex;
   align-items: center;
-  gap: ${({ theme }) => theme.spacing[8]};
-  font-size: ${({ theme }) => theme.typography.size.sm};
-  color: ${({ theme }) => theme.colors.text};
-  span { font-weight: ${({ theme }) => theme.typography.weight.semibold}; color: ${({ theme }) => theme.colors.ink}; }
-`;
+  gap: 0.5rem;
 
-const NotificationBtn = styled(NavLink)`
-  width: 32px; height: 32px;
-  border-radius: ${({ theme }) => theme.radius.pill};
-  display: flex; align-items: center; justify-content: center;
-  color: ${({ theme }) => theme.colors.ink};
-  background: ${({ theme }) => theme.colors.primarySoft};
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  text-decoration: none;
-  svg { width: 16px; height: 16px; }
-`;
+  ${IconButton} {
+    color: ${({ theme }) => theme.colors.sidebarForeground};
+    border: 1px solid ${({ theme }) => theme.colors.sidebarBorder};
 
-const Overlay = styled.div`
-  display: none;
-  @media (max-width: ${({ theme }) => theme.breakpoints.laptop}) {
-    display: ${({ $open }) => ($open ? "block" : "none")};
-    position: fixed; inset: 0; background: ${({ theme }) => theme.colors.overlay}; z-index: ${({ theme }) => theme.zIndex.overlay};
+    &:hover,
+    &.active {
+      background: ${({ theme }) => theme.colors.sidebarHover};
+      color: ${({ theme }) => theme.colors.sidebarForeground};
+    }
+  }
+
+  ${UnreadDot} {
+    box-shadow: 0 0 0 2px ${({ theme }) => theme.colors.sidebar};
   }
 `;
 
-const AvatarLink = styled(NavLink)`
-  width: 32px; height: 32px;
-  border-radius: ${({ theme }) => theme.radius.pill};
-  background: linear-gradient(135deg, ${({ theme }) => theme.colors.secondary}, ${({ theme }) => theme.colors.primary});
+const MobileAvatar = styled(NavLink)`
+  display: flex;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
-  display: flex; align-items: center; justify-content: center;
-  color: #fff; font-size: ${({ theme }) => theme.typography.size.sm}; font-weight: ${({ theme }) => theme.typography.weight.bold};
+  border-radius: ${({ theme }) => theme.radius.sm};
+  background: ${({ theme }) => theme.colors.sidebarHighlight};
+  color: ${({ theme }) => theme.colors.sidebar};
+  font-size: 0.8rem;
   text-decoration: none;
 
   img {
@@ -346,26 +532,38 @@ const AvatarLink = styled(NavLink)`
   }
 `;
 
+const Overlay = styled.div`
+  display: none;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.laptop}) {
+    display: ${({ $open }) => ($open ? "block" : "none")};
+    position: fixed;
+    inset: 0;
+    z-index: ${({ theme }) => theme.zIndex.overlay - 101};
+    background: ${({ theme }) => theme.colors.overlay};
+  }
+`;
+
 const Content = styled.main`
-  padding: ${({ theme }) => theme.spacing[24]};
-  font-size: ${({ theme }) => theme.typography.size.sm};
   width: 100%;
-  max-width: 100%;
+  max-width: 100rem;
   min-width: 0;
+  margin: 0 auto;
+  padding: 1.5rem;
+  font-size: ${({ theme }) => theme.typography.size.sm};
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.lg}) {
+    padding: 2rem;
+  }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
     position: fixed;
-    left: 0;
-    right: 0;
-    width: 100%;
-    max-width: 100%;
-    top: 94px;
-    bottom: 0;
+    inset: 94px 0 0 0;
     z-index: ${({ theme }) => theme.zIndex.sticky};
-    overflow-y: auto;
+    max-width: 100%;
     overflow-x: hidden;
+    overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    margin-top: 0;
     padding: 16px 12px 106px;
     border-radius: ${({ theme }) => theme.radius.xxl} ${({ theme }) => theme.radius.xxl} 0 0;
     background: ${({ theme }) => theme.colors.adminCanvas};
@@ -373,7 +571,7 @@ const Content = styled.main`
 `;
 
 const AnimatedPage = styled.div`
-  animation: ${fadeUp} 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ${fadeUp} 0.35s ease backwards;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
@@ -387,18 +585,16 @@ const MobileBottomNav = styled.nav`
     position: fixed;
     left: 10px;
     right: 10px;
-    width: auto;
-    max-width: calc(100% - 20px);
     bottom: 8px;
     z-index: ${({ theme }) => theme.zIndex.header};
     display: grid;
     grid-template-columns: repeat(${({ $count }) => $count || 5}, minmax(0, 1fr));
     gap: 2px;
-    padding: 10px 8px 8px;
-    border-radius: ${({ theme }) => theme.radius.xxl};
-    background: rgba(255, 255, 255, 0.96);
-    box-shadow: ${({ theme }) => theme.shadows.lg};
+    padding: 8px 6px;
     border: 1px solid ${({ theme }) => theme.colors.border};
+    border-radius: ${({ theme }) => theme.radius.xl};
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: ${({ theme }) => theme.shadows.lg};
     backdrop-filter: blur(16px);
   }
 `;
@@ -406,13 +602,14 @@ const MobileBottomNav = styled.nav`
 const BottomNavItem = styled(NavLink)`
   position: relative;
   display: grid;
+  min-width: 0;
   place-items: center;
   gap: 4px;
-  min-width: 0;
+  padding: 4px 0;
+  border-radius: ${({ theme }) => theme.radius.md};
   color: ${({ theme }) => theme.colors.subtle};
+  font-size: 0.68rem;
   text-decoration: none;
-  font-size: ${({ theme }) => theme.typography.size.xs};
-  font-weight: ${({ theme }) => theme.typography.weight.bold};
 
   svg {
     width: 20px;
@@ -421,16 +618,7 @@ const BottomNavItem = styled(NavLink)`
 
   &.active {
     color: ${({ theme }) => theme.colors.primary};
-  }
-
-  &.active svg {
-    width: 34px;
-    height: 34px;
-    padding: 8px;
-    border-radius: ${({ theme }) => theme.radius.input};
-    color: #ffffff;
-    background: linear-gradient(135deg, ${({ theme }) => theme.colors.secondary}, ${({ theme }) => theme.colors.primary});
-    box-shadow: ${({ theme }) => theme.shadows.md};
+    background: ${({ theme }) => theme.colors.primarySoft};
   }
 `;
 
@@ -441,88 +629,158 @@ const BottomIconWrap = styled.span`
   ${CountBadge} {
     position: absolute;
     top: -7px;
-    right: -9px;
+    right: -10px;
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
-    font-size: 0.56rem;
     border: 2px solid #ffffff;
+    background: ${({ theme }) => theme.colors.primary};
+    color: #ffffff;
+    font-size: 0.56rem;
   }
 `;
 
-const navLinks = [
+const icons = {
+  dashboard: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="9" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /><rect x="3" y="16" width="7" height="5" rx="1" /></svg>
+  ),
+  leads: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+  ),
+  clients: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+  ),
+  tasks: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+  ),
+  employees: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M15 8h3M15 12h3M7 16h4" /></svg>
+  ),
+  invoices: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="M8 13h8M8 17h5" /></svg>
+  ),
+  reminders: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.3 21a2 2 0 0 0 3.4 0" /><path d="M18 8A6 6 0 0 0 6 8c0 7-3 7-3 7h18s-3 0-3-7" /></svg>
+  ),
+  settings: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.2.36.3.75.3 1.15V10.3A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z" /></svg>
+  ),
+  bell: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 7h18s-3 0-3-7" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>
+  ),
+  menu: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg>
+  ),
+  chevron: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+  ),
+  collapse: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m11 17-5-5 5-5" /><path d="m18 17-5-5 5-5" /></svg>
+  ),
+  expand: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 17 5-5-5-5" /><path d="m13 17 5-5-5-5" /></svg>
+  ),
+  logout: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
+  ),
+};
+
+const navSections = [
   {
-    to: "/admin/dashboard", label: "Dashboard",
-    icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>,
+    title: "Overview",
+    items: [
+      { to: "/admin/dashboard", label: "Dashboard", icon: icons.dashboard },
+      { to: "/admin/notifications", label: "Notifications", icon: icons.bell },
+    ],
   },
   {
-    to: "/admin/leads", label: "Leads",
-    icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>,
+    title: "Client work",
+    items: [
+      { to: "/admin/leads", label: "Leads", icon: icons.leads },
+      { to: "/admin/clients", label: "Client Management", icon: icons.clients },
+      { to: "/admin/tasks", label: "Tasks", icon: icons.tasks },
+      { to: "/admin/reminders", label: "Reminders", icon: icons.reminders },
+      { to: "/admin/invoices", label: "Invoices", icon: icons.invoices },
+    ],
   },
   {
-    to: "/admin/clients", label: "Client Management",
-    icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
-  },
-  {
-    to: "/admin/tasks", label: "Tasks",
-    icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>,
-  },
-  {
-    to: "/admin/employees", label: "Employees",
-    icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h3M15 12h3M7 16h4"/></svg>,
-  },
-  {
-    to: "/admin/reminders", label: "Reminders",
-    icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10.3 21a2 2 0 0 0 3.4 0"/><path d="M18 8A6 6 0 0 0 6 8c0 7-3 7-3 7h18s-3 0-3-7"/><path d="M12 2v2"/></svg>,
-  },
-  {
-    to: "/admin/settings", label: "Settings",
-    icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.2.36.3.75.3 1.15V10.3A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>,
+    title: "Administration",
+    items: [
+      { to: "/admin/employees", label: "Employees", icon: icons.employees },
+      { to: "/admin/settings", label: "Settings", icon: icons.settings },
+    ],
   },
 ];
 
-const mobileLinksByRole = (role) => {
-  const home = navLinks.find((item) => item.to === "/admin/dashboard");
-  const leads = navLinks.find((item) => item.to === "/admin/leads");
-  const clients = navLinks.find((item) => item.to === "/admin/clients");
-  const tasks = navLinks.find((item) => item.to === "/admin/tasks");
-  const employees = navLinks.find((item) => item.to === "/admin/employees");
-  const reminders = navLinks.find((item) => item.to === "/admin/reminders");
+const navLinks = navSections.flatMap((section) => section.items);
 
-  if (["SUPER_ADMIN", "ADMIN", "MANAGER"].includes(role)) {
-    return [home, leads, clients, tasks, employees, reminders].filter(Boolean);
-  }
-  return [home, leads, clients, tasks, reminders].filter(Boolean);
+const mobileLinksByRole = (role) => {
+  const pick = (to) => navLinks.find((item) => item.to === to);
+  const base = ["/admin/dashboard", "/admin/leads", "/admin/clients", "/admin/tasks"];
+  const paths = ["SUPER_ADMIN", "ADMIN", "MANAGER"].includes(role)
+    ? [...base, "/admin/employees", "/admin/reminders"]
+    : [...base, "/admin/reminders"];
+  return paths.map(pick).filter(Boolean);
 };
 
 const pageTitle = (pathname) => {
-  const match = navLinks.find((link) => pathname.startsWith(link.to));
-  return match?.label === "Client Management" ? "Clients" : match?.label || "Dashboard";
+  const path = pathname.replace(/\/+$/, "") || "/";
+  const under = (base) => path === base || path.startsWith(`${base}/`);
+  const match = navLinks.find((link) => under(link.to));
+  if (match) return match.label;
+  if (under("/admin/messages")) return "Messages";
+  if (under("/admin/team")) return "Employees";
+  if (under("/admin/profile")) return "Profile";
+  if (under("/admin/change-password")) return "Change password";
+  if (under("/admin/unauthorized")) return "Access restricted";
+  if (path === "/admin") return "Dashboard";
+  return "Page not found";
+};
+
+const readCollapsed = () => {
+  try {
+    return window.localStorage.getItem(COLLAPSE_KEY) === "1";
+  } catch {
+    return false;
+  }
 };
 
 export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [navCounts, setNavCounts] = useState({ leads: 0, tasks: 0, reminders: 0 });
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [navCounts, setNavCounts] = useState({ leads: 0, tasks: 0, reminders: 0, notifications: 0 });
   const { admin, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const adminIdentity = admin?.id || admin?._id || admin?.email || "";
   const mobileLinks = mobileLinksByRole(admin?.role);
   const touchStartRef = useRef(null);
+  const title = pageTitle(location.pathname);
+  const initial =
+    admin?.name?.[0]?.toUpperCase() || admin?.email?.[0]?.toUpperCase() || "A";
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0");
+    } catch {
+      /* storage unavailable: keep the in-memory state */
+    }
+  }, [collapsed]);
 
   useEffect(() => {
     let mounted = true;
     const loadCounts = async () => {
       try {
-        const [leadStats, taskRes, reminderRes] = await Promise.allSettled([
+        const [leadStats, taskRes, reminderRes, notificationRes] = await Promise.allSettled([
           api.get("/leads/stats"),
           api.get("/tasks"),
           api.get("/tasks/reminders"),
+          api.get("/notifications"),
         ]);
         if (!mounted) return;
         const leads =
           leadStats.status === "fulfilled" && leadStats.value?.success
-            ? Number(leadStats.value.stats?.pending || 0)
+            ? Number(leadStats.value.stats?.unread ?? leadStats.value.stats?.pending ?? 0)
             : 0;
         const tasks =
           taskRes.status === "fulfilled" && taskRes.value?.success
@@ -539,17 +797,25 @@ export default function AdminLayout() {
                 return days <= 3;
               }).length
             : 0;
-        setNavCounts({ leads, tasks, reminders });
+        const notifications =
+          notificationRes.status === "fulfilled" && notificationRes.value?.success
+            ? (notificationRes.value.notifications || []).length
+            : 0;
+        setNavCounts({ leads, tasks, reminders, notifications });
       } catch {
-        if (mounted) setNavCounts({ leads: 0, tasks: 0, reminders: 0 });
+        if (mounted) setNavCounts({ leads: 0, tasks: 0, reminders: 0, notifications: 0 });
       }
     };
 
     if (adminIdentity) {
       loadCounts();
     }
+    // Pages fire this event after something that changes a sidebar count (e.g. a lead is opened).
+    const refresh = () => adminIdentity && loadCounts();
+    window.addEventListener("arp:refresh-nav-counts", refresh);
     return () => {
       mounted = false;
+      window.removeEventListener("arp:refresh-nav-counts", refresh);
     };
   }, [adminIdentity, location.pathname]);
 
@@ -557,20 +823,22 @@ export default function AdminLayout() {
     if (path === "/admin/leads") return navCounts.leads;
     if (path === "/admin/tasks") return navCounts.tasks;
     if (path === "/admin/reminders") return navCounts.reminders;
+    if (path === "/admin/notifications") return navCounts.notifications;
     return 0;
   };
 
-  const handleLogout = () => { logout(); navigate("/admin/login"); };
+  const handleLogout = () => {
+    logout();
+    navigate("/admin/login");
+  };
+
   const handleTouchStart = (event) => {
     if (window.innerWidth > 760) return;
     const touch = event.touches?.[0];
     if (!touch) return;
-    touchStartRef.current = {
-      x: touch.clientX,
-      y: touch.clientY,
-      width: window.innerWidth,
-    };
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY, width: window.innerWidth };
   };
+
   const handleTouchEnd = (event) => {
     const start = touchStartRef.current;
     touchStartRef.current = null;
@@ -593,74 +861,121 @@ export default function AdminLayout() {
     }
   };
 
+  const avatarContent = admin?.profileImage ? (
+    <img src={admin.profileImage} alt={admin?.name || "Admin"} />
+  ) : (
+    initial
+  );
+
   return (
     <Shell onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
       <Overlay $open={sidebarOpen} onClick={() => setSidebarOpen(false)} />
-      <Sidebar $open={sidebarOpen}>
-        <SidebarLogo>
-          <h1>ARP Associates</h1>
-          <span>Admin Panel</span>
-        </SidebarLogo>
+      <Sidebar $open={sidebarOpen} $collapsed={collapsed} aria-label="Primary navigation">
+        <Brand $collapsed={collapsed}>
+          <BrandMark>
+            <img src="/images/ca-logo.png" alt="" />
+          </BrandMark>
+          {!collapsed && (
+            <BrandText>
+              <strong>ARP Associates</strong>
+              <span>Admin workspace</span>
+            </BrandText>
+          )}
+        </Brand>
+
         <Nav>
-          {navLinks.map((l) => (
-            <NavItem key={l.to} to={l.to} onClick={() => setSidebarOpen(false)}>
-              {l.icon}
-              <NavLabel>{l.label}</NavLabel>
-              {badgeFor(l.to) > 0 && <CountBadge>{badgeFor(l.to)}</CountBadge>}
-            </NavItem>
+          {navSections.map((section, index) => (
+            <Section $first={index === 0} key={section.title}>
+              {!collapsed && <SectionTitle>{section.title}</SectionTitle>}
+              <NavList>
+                {section.items.map((item) => {
+                  const count = badgeFor(item.to);
+                  return (
+                    <NavItem
+                      key={item.to}
+                      to={item.to}
+                      $collapsed={collapsed}
+                      title={collapsed ? item.label : undefined}
+                      onClick={() => setSidebarOpen(false)}
+                    >
+                      {item.icon}
+                      {!collapsed && <NavLabel>{item.label}</NavLabel>}
+                      {count > 0 && (collapsed ? <RailDot /> : <CountBadge>{count}</CountBadge>)}
+                    </NavItem>
+                  );
+                })}
+              </NavList>
+            </Section>
           ))}
         </Nav>
+
         <SidebarFooter>
-          <LogoutBtn onClick={handleLogout}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            Logout
-          </LogoutBtn>
+          <FooterButton
+            type="button"
+            $collapsed={collapsed}
+            onClick={handleLogout}
+            title={collapsed ? "Sign out" : undefined}
+          >
+            {icons.logout}
+            {!collapsed && "Sign out"}
+          </FooterButton>
+          <CollapseButton
+            type="button"
+            $collapsed={collapsed}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            onClick={() => setCollapsed((value) => !value)}
+          >
+            {collapsed ? icons.expand : icons.collapse}
+            {!collapsed && "Collapse navigation"}
+          </CollapseButton>
         </SidebarFooter>
       </Sidebar>
 
-      <Main>
+      <Main $collapsed={collapsed}>
         <MobileHeader>
-          <MobileHeaderLeft>
+          <MobileTitle>
+            <BrandMark>
+              <img src="/images/ca-logo.png" alt="" />
+            </BrandMark>
             <div>
               <h1>ARP Admin</h1>
-              <p>{pageTitle(location.pathname)}</p>
+              <p>{title}</p>
             </div>
-          </MobileHeaderLeft>
-          <MobileAdmin>
-            <NotificationBtn to="/admin/reminders" title="Reminders">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-            </NotificationBtn>
-            <AvatarLink to="/admin/settings" title="Open profile" aria-label="Open profile">
-              {admin?.profileImage ? (
-                <img src={admin.profileImage} alt={admin?.name || "Admin"} />
-              ) : (
-                admin?.name?.[0]?.toUpperCase() || admin?.email?.[0]?.toUpperCase() || "A"
-              )}
-            </AvatarLink>
-          </MobileAdmin>
+          </MobileTitle>
+          <MobileActions>
+            <IconButton to="/admin/notifications" title="Notifications" aria-label="Notifications">
+              {icons.bell}
+              {navCounts.notifications > 0 && <UnreadDot />}
+            </IconButton>
+            <MobileAvatar to="/admin/settings" title="Open profile" aria-label="Open profile">
+              {avatarContent}
+            </MobileAvatar>
+          </MobileActions>
         </MobileHeader>
+
         <Header>
-          <MenuBtn onClick={() => setSidebarOpen(true)}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          <MenuBtn type="button" aria-label="Open navigation" onClick={() => setSidebarOpen(true)}>
+            {icons.menu}
           </MenuBtn>
-          <HeaderTitle>Admin Dashboard</HeaderTitle>
-          <AdminInfo>
-            <NotificationBtn to="/admin/reminders" title="Reminders">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-            </NotificationBtn>
-            <AvatarLink to="/admin/settings" title="Open profile" aria-label="Open profile">
-              {admin?.profileImage ? (
-                <img src={admin.profileImage} alt={admin?.name || "Admin"} />
-              ) : (
-                admin?.name?.[0]?.toUpperCase() || admin?.email?.[0]?.toUpperCase() || "A"
-              )}
-            </AvatarLink>
-            <div>
-              <span>{admin?.name || admin?.email || "Admin"}</span>
-              <div style={{ fontSize: "0.72rem", color: "#64748b", marginTop: 2 }}>{roleLabel(admin?.role)}</div>
-            </div>
-          </AdminInfo>
+          <Crumbs aria-label="Breadcrumb">
+            <span>Admin</span>
+            {icons.chevron}
+            <span aria-current="page">{title}</span>
+          </Crumbs>
+          <IconButton to="/admin/notifications" title="Notifications" aria-label="Notifications">
+            {icons.bell}
+            {navCounts.notifications > 0 && <UnreadDot />}
+          </IconButton>
+          <Divider />
+          <UserChip to="/admin/settings" title="Open profile">
+            <Avatar>{avatarContent}</Avatar>
+            <UserText>
+              <strong>{admin?.name || admin?.email || "Admin"}</strong>
+              <small>{roleLabel(admin?.role)}</small>
+            </UserText>
+          </UserChip>
         </Header>
+
         <Content data-page-scroll-container>
           <AnimatedPage key={`${location.pathname}${location.search}`}>
             <EnableNotifications />
@@ -668,6 +983,7 @@ export default function AdminLayout() {
           </AnimatedPage>
         </Content>
       </Main>
+
       <MobileBottomNav $count={mobileLinks.length}>
         {mobileLinks.map((link) => (
           <BottomNavItem key={link.to} to={link.to}>
@@ -675,7 +991,9 @@ export default function AdminLayout() {
               {link.icon}
               {badgeFor(link.to) > 0 && <CountBadge>{badgeFor(link.to)}</CountBadge>}
             </BottomIconWrap>
-            <span>{link.label === "Dashboard" ? "Home" : link.label === "Client Management" ? "Clients" : link.label}</span>
+            <span>
+              {link.label === "Dashboard" ? "Home" : link.label === "Client Management" ? "Clients" : link.label}
+            </span>
           </BottomNavItem>
         ))}
       </MobileBottomNav>

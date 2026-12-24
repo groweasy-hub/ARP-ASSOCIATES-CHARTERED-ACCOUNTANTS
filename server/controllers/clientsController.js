@@ -1,5 +1,8 @@
 const Client = require("../models/Client");
 const BillingItem = require("../models/BillingItem");
+const Task = require("../models/Task");
+const Invoice = require("../models/Invoice");
+const Notification = require("../models/Notification");
 const { writeAudit } = require("../utils/audit");
 
 const RETURN_FREQUENCIES = ["MONTHLY", "QUARTERLY", "YEARLY", "COMPOSITION", "NONE"];
@@ -112,7 +115,8 @@ exports.listClients = async (req, res, next) => {
     const filter = {};
     if (status && status !== "All") filter.status = status;
     if (search) {
-      const regex = new RegExp(search, "i");
+      // Escape the text so symbols like "(" or "+" are matched literally instead of breaking the query.
+      const regex = new RegExp(String(search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
       filter.$or = [
         { name: regex },
         { companyName: regex },
@@ -122,11 +126,14 @@ exports.listClients = async (req, res, next) => {
         { pan: regex },
         { gstin: regex },
         { service: regex },
+        { clientType: regex },
         { "partners.name": regex },
         { "partners.email": regex },
         { "partners.phone": regex },
       ];
     }
+    // Card totals ignore the billing filter, so they stay put while a card is used as a filter.
+    const summaryFilter = { ...filter };
     if (billing) {
       const baseBillingMatch = {
         isInvoiceGroupPrimary: { $ne: false },
@@ -194,8 +201,9 @@ exports.listClients = async (req, res, next) => {
     const pendingTotals = clientIds.length
       ? await BillingItem.aggregate(billingSummaryPipeline(clientIds, true))
       : [];
-    const [billingTotals = {}] = matchingClientIds.length
-      ? await BillingItem.aggregate(billingSummaryPipeline(matchingClientIds, false))
+    const summaryClientIds = billing ? await Client.distinct("_id", summaryFilter) : matchingClientIds;
+    const [billingTotals = {}] = summaryClientIds.length
+      ? await BillingItem.aggregate(billingSummaryPipeline(summaryClientIds, false))
       : [];
     const billingByClient = new Map(
       pendingTotals.map((item) => [
@@ -215,7 +223,7 @@ exports.listClients = async (req, res, next) => {
       page: currentPage,
       pages: showAll ? 1 : Math.ceil(total / numericLimit),
       summary: {
-        totalClients: total,
+        totalClients: billing ? summaryClientIds.length : total,
         invoicesRaisedCount: Number(billingTotals.invoicesRaisedCount || 0),
         pendingInvoicesCount: Number(billingTotals.pendingInvoicesCount || 0),
         paymentPendingAmount: Math.max(0, Number(billingTotals.paymentPendingAmount || 0)),
@@ -267,11 +275,43 @@ exports.updateClient = async (req, res, next) => {
   }
 };
 
+// Changes only the status, so a quick Active / Inactive switch cannot touch other fields.
+exports.updateClientStatus = async (req, res, next) => {
+  try {
+    const status = String(req.body?.status || "");
+    if (!["Active", "Inactive"].includes(status)) {
+      return res.status(400).json({ success: false, message: "Invalid status" });
+    }
+    const client = await Client.findByIdAndUpdate(req.params.id, { status }, { new: true, runValidators: true });
+    if (!client) return res.status(404).json({ success: false, message: "Client not found" });
+    await writeAudit(req, "CLIENT_STATUS_UPDATED", "CLIENTS", `${req.admin.email} marked client ${client.name} as ${status}`);
+    res.json({ success: true, client: serialize(client) });
+  } catch (err) {
+    next(err);
+  }
+};
+
 exports.deleteClient = async (req, res, next) => {
   try {
     const client = await Client.findByIdAndDelete(req.params.id);
     if (!client) return res.status(404).json({ success: false, message: "Client not found" });
-    await writeAudit(req, "CLIENT_DELETED", "CLIENTS", `${req.admin.email} deleted client ${client.name}`);
+    // Remove the client's work so it no longer counts in task lists, reminders and the
+    // dashboard billing totals. Tax invoices are kept: they are legal records and carry
+    // the billed name and address themselves.
+    const tasks = await Task.find({ client: client._id }).select("_id").lean();
+    const taskIds = tasks.map((t) => t._id);
+    const [removedTasks, removedBilling] = await Promise.all([
+      Task.deleteMany({ _id: { $in: taskIds } }),
+      BillingItem.deleteMany({ client: client._id }),
+      Notification.deleteMany({ task: { $in: taskIds } }),
+      Invoice.updateMany({ client: client._id }, { $set: { client: null } }),
+    ]);
+    await writeAudit(
+      req,
+      "CLIENT_DELETED",
+      "CLIENTS",
+      `${req.admin.email} deleted client ${client.name} with ${removedTasks.deletedCount} task(s) and ${removedBilling.deletedCount} billing item(s)`
+    );
     res.json({ success: true, message: "Client deleted" });
   } catch (err) {
     next(err);

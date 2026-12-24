@@ -34,7 +34,7 @@ const clientSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["Active", "Inactive", "Prospect", "Closed"],
+      enum: ["Active", "Inactive"],
       default: "Active",
     },
     notes: { type: String, trim: true, default: "" },

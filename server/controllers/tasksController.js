@@ -40,6 +40,9 @@ const addDays = (date, days) => {
   return copy;
 };
 
+// Midnight UTC of a local calendar day (how due dates from the task form are stored).
+const asCalendarDate = (date) => new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+
 const upcomingFirstOfMonth = () => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -57,7 +60,9 @@ const nextRecurringDueDate = (sourceDate, frequency, now) => {
   if (monthsElapsed < intervalMonths || monthsElapsed % intervalMonths !== 0) return null;
   const day = new Date(sourceDate).getDate();
   const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
-  const dueDate = new Date(target.getFullYear(), target.getMonth(), Math.min(day, lastDay));
+  // Stored as midnight UTC of the calendar day, like due dates picked in the task form,
+  // so the date reads the same in every time zone and in the edit form.
+  const dueDate = new Date(Date.UTC(target.getFullYear(), target.getMonth(), Math.min(day, lastDay)));
   return dateKey(dueDate) === dateKey(target) ? dueDate : null;
 };
 
@@ -70,7 +75,9 @@ const createTaskAssignedNotification = async (task) => {
     url: `/admin/tasks?filter=assigned&employee=${encodeURIComponent(String(task.assignedTo._id || task.assignedTo))}&task=${encodeURIComponent(String(task._id))}`,
     title: "New task assigned",
     message: `${actorName(task.assignedBy)} assigned ${task.service} for ${clientName(task.client)}. Due date: ${
-      task.dueDate ? String(task.dueDate).slice(0, 10) : "-"
+      task.dueDate
+        ? new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(task.dueDate))
+        : "-"
     }.`,
     type: "task_assigned",
   });
@@ -432,7 +439,7 @@ exports.createMonthlyClientDataReminder = async (req, res, next) => {
       service: MONTHLY_CLIENT_DATA_SERVICE,
       description: MONTHLY_CLIENT_DATA_DESCRIPTION,
       taskType: "Reminder",
-      dueDate: upcomingFirstOfMonth(),
+      dueDate: asCalendarDate(upcomingFirstOfMonth()),
       assignedTo: req.admin._id,
       assignedBy: req.admin._id,
       workStatus: "Pending",

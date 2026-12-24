@@ -3,11 +3,14 @@ import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import api from "../api";
 
-const Header = styled.div`display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px;h2{margin:0 0 4px;color:#0d2244;font-size:1.08rem}p{margin:0;color:#33425e;font-size:.78rem}@media(max-width:640px){display:grid}`;
+import { pageHeaderCss } from "../styles/sita";
+const Header = styled.div`
+  ${pageHeaderCss}
+`;
 const List = styled.div`display:grid;gap:9px`;
-const Item = styled.div`background:#fff;border:1px solid ${({$read})=>$read?"rgba(13,34,68,.07)":"rgba(2,84,160,.22)"};border-radius:10px;box-shadow:0 2px 10px rgba(11,31,60,.06);padding:12px 14px`;
-const ItemBody = styled.button`min-width:0;text-align:left;background:transparent;border:0;padding:0;font:inherit;cursor:pointer;h3{margin:0 0 4px;color:#0d2244;font-size:.84rem}p{margin:0;color:#33425e;font-size:.76rem;line-height:1.45}span{display:block;margin-top:6px;color:#64748b;font-size:.68rem}`;
-const ClearAllBtn = styled.button`min-height:34px;padding:0 14px;border-radius:8px;border:1px solid rgba(13,34,68,.14);background:#fff;color:#0254a0;font:inherit;font-size:.74rem;font-weight:800;white-space:nowrap;cursor:pointer;transition:background 150ms,border-color 150ms;&:hover{background:#eaf3fb;border-color:rgba(2,84,160,.28)}&:disabled{opacity:.6;cursor:not-allowed}@media(max-width:640px){width:100%}`;
+const Item = styled.div`background:#fff;border:1px solid ${({$read})=>$read?"rgba(13,34,68,.07)":"rgba(2,84,160,.22)"};border-radius:8px;box-shadow:0 1px 2px rgba(13, 34, 68, 0.04);padding:12px 14px`;
+const ItemBody = styled.button`min-width:0;text-align:left;background:transparent;border:0;padding:0;font:inherit;cursor:pointer;h3{margin:0 0 4px;color:#0d2244;font-size:.84rem}p{margin:0;color:#3b4a63;font-size:.76rem;line-height:1.45}span{display:block;margin-top:6px;color:#5d6b80;font-size:.68rem}`;
+const ClearAllBtn = styled.button`min-height:34px;padding:0 14px;border-radius:4px;border:1px solid #c9d2dd;background:#fff;color:#0254a0;font:inherit;font-size:.74rem;font-weight:800;white-space:nowrap;cursor:pointer;transition:background 150ms,border-color 150ms;&:hover{background:#eef4fb;border-color:rgba(2,84,160,.28)}&:disabled{opacity:.6;cursor:not-allowed}@media(max-width:640px){width:100%}`;
 
 export default function Notifications() {
   const [notifications, setNotifications] = useState([]);
@@ -30,6 +33,7 @@ export default function Notifications() {
     const url = targetUrl(item);
     if (url) navigate(url);
     else load();
+    window.dispatchEvent(new Event("arp:refresh-nav-counts"));
   };
   const clearAll = async () => {
     if (notifications.length === 0) return;
@@ -37,6 +41,7 @@ export default function Notifications() {
     const res = await api.delete("/notifications");
     if (res.success) {
       setNotifications([]);
+      window.dispatchEvent(new Event("arp:refresh-nav-counts"));
     } else {
       load();
     }

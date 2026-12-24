@@ -5,18 +5,17 @@ import Pagination from "../components/Pagination";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { toast } from "../components/Toast";
 
+import { pageHeaderCss } from "../styles/sita";
 const fadeIn = keyframes`from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}`;
 
 const PageHeader = styled.div`
-  display: flex; align-items: center; justify-content: space-between;
-  flex-wrap: wrap; gap: 14px; margin-bottom: 22px;
-  h2 { margin: 0; color: #0d2244; font-size: 1.25rem; font-weight: 700; }
+  ${pageHeaderCss}
 `;
 
 const TableWrap = styled.div`
-  background: #fff; border-radius: 14px;
-  box-shadow: 0 2px 12px rgba(11,31,60,0.07);
-  border: 1px solid rgba(13,34,68,0.07);
+  background: #fff; border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
+  border: 1px solid #dfe5ec;
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
@@ -26,21 +25,35 @@ const TableWrap = styled.div`
 
 const Table = styled.table`
   width: 100%; min-width: 720px; border-collapse: collapse; font-size: 0.875rem;
-  th { padding: 13px 16px; text-align: left; color: #33425e; font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; background: #f6fbff; border-bottom: 1px solid rgba(13,34,68,0.08); white-space: nowrap; }
-  td { padding: 13px 16px; color: #0d2244; border-bottom: 1px solid rgba(13,34,68,0.06); vertical-align: middle; }
+  th { padding: 13px 16px; text-align: left; color: #3b4a63; font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; background: #f2f5f9; border-bottom: 1px solid #dfe5ec; white-space: nowrap; }
+  td { padding: 13px 16px; color: #0d2244; border-bottom: 1px solid #dfe5ec; vertical-align: middle; }
   tr:last-child td { border-bottom: 0; }
-  tr:hover td { background: #f9fbff; }
-  tr[data-unread="true"] td { background: #f6fbff; }
+  tr:hover td { background: #f6f8fb; }
+  tr[data-unread="true"] td { background: #f2f5f9; }
+
+  /* Phones: each message becomes a card with labelled lines instead of a wide table. */
+  @media (max-width: 640px) {
+    min-width: 0;
+    thead { display: none; }
+    tbody tr { display: grid; gap: 6px; padding: 12px 14px; border-bottom: 1px solid #dfe5ec; }
+    tbody tr:last-child { border-bottom: 0; }
+    tbody td { display: flex; gap: 10px; padding: 0; border: 0; background: transparent !important; font-size: 0.8rem; overflow-wrap: anywhere; }
+    tbody td[data-label]::before { content: attr(data-label); flex: 0 0 64px; color: #5d6b80; font-size: 0.7rem; padding-top: 2px; }
+    tbody td[data-label="Name"] { font-size: 0.9rem; }
+    tbody td[data-label="Name"]::before, tbody td[data-label="Actions"]::before { display: none; }
+    tbody td[data-label="Actions"] { padding-top: 6px; }
+    tbody tr[data-unread="true"] { background: #f2f5f9; }
+  }
 `;
 
 const ActionBtn = styled.button`
-  padding: 6px 12px; border-radius: 6px; font-size: 0.78rem; font-weight: 600;
+  padding: 6px 12px; border-radius: 4px; font-size: 0.78rem; font-weight: 600;
   font-family: inherit; cursor: pointer; border: 1px solid;
   transition: all 150ms;
   ${({ $variant }) =>
     $variant === "danger"
       ? "border-color:#b42318;color:#b42318;background:#fff;&:hover{background:#b42318;color:#fff;}"
-      : "border-color:rgba(13,34,68,0.2);color:#0d2244;background:#fff;&:hover{background:#f6fbff;}"}
+      : "border-color:rgba(13,34,68,0.2);color:#0d2244;background:#fff;&:hover{background:#f2f5f9;}"}
 `;
 
 const Actions = styled.div`display: flex; gap: 6px; flex-wrap: wrap;`;
@@ -52,14 +65,14 @@ const UnreadDot = styled.span`
 
 const Skeleton = styled.div`
   height: 16px; width: ${({ $w }) => $w || "100%"};
-  background: linear-gradient(90deg,#f0f4f8 25%,#e8eef5 50%,#f0f4f8 75%);
-  background-size: 200% 100%; border-radius: 6px;
+  background: linear-gradient(90deg,#f2f5f9 25%,#e9eef5 50%,#f2f5f9 75%);
+  background-size: 200% 100%; border-radius: 4px;
   animation: shimmer 1.4s infinite;
   @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 `;
 
 const Empty = styled.div`
-  text-align: center; padding: 56px 24px; color: #33425e;
+  text-align: center; padding: 56px 24px; color: #3b4a63;
   svg { width: 48px; height: 48px; color: #c5d4e8; margin-bottom: 14px; }
   p { margin: 0; font-size: 0.9rem; }
 `;
@@ -73,27 +86,27 @@ const ModalOverlay = styled.div`
 `;
 
 const Modal = styled.div`
-  background: #fff; border-radius: 16px; width: 100%; max-width: 560px;
+  background: #fff; border-radius: 8px; width: 100%; max-width: 560px;
   max-height: 90vh; overflow-y: auto;
-  box-shadow: 0 24px 80px rgba(11,31,60,0.22);
+  box-shadow: 0 18px 42px rgba(13, 34, 68, 0.16);
   animation: ${fadeIn} 0.25s cubic-bezier(0.22,1,0.36,1);
 `;
 
-const ModalHeader = styled.div`
+const ModalHeader = styled.div`position:sticky;top:0;z-index:3;background:#fff;
   display: flex; align-items: center; justify-content: space-between;
-  padding: 22px 28px; border-bottom: 1px solid rgba(13,34,68,0.1);
+  padding: 22px 28px; border-bottom: 1px solid #dfe5ec;
   h3 { margin: 0; color: #0d2244; font-size: 1.05rem; font-weight: 700; }
-  button { background: none; border: none; cursor: pointer; color: #33425e; font-size: 20px; line-height: 1; padding: 0; }
-`;
+  button { background: none; border: none; cursor: pointer; color: #3b4a63; font-size: 20px; line-height: 1; padding: 0; }
+& > button{width:30px;height:30px;flex:0 0 30px;display:inline-grid;place-items:center;padding:0;border:1px solid #dfe5ec;border-radius:4px;background:#fff;color:#5d6b80;font-size:.8rem;line-height:1;cursor:pointer;transition:background .15s,color .15s}& > button:hover{background:#f2f5f9;color:#0d2244}`;
 
 const ModalBody = styled.div`padding: 24px 28px;`;
 
 const DetailRow = styled.div`
   display: grid; grid-template-columns: 110px 1fr; gap: 8px;
-  padding: 10px 0; border-bottom: 1px solid rgba(13,34,68,0.07);
+  padding: 10px 0; border-bottom: 1px solid #dfe5ec;
   font-size: 0.875rem;
   &:last-child { border-bottom: 0; }
-  label { color: #33425e; font-weight: 600; }
+  label { color: #3b4a63; font-weight: 600; }
   span { color: #0d2244; line-height: 1.6; word-break: break-word; }
 `;
 
@@ -141,7 +154,7 @@ export default function Messages() {
   return (
     <div>
       <PageHeader>
-        <h2>Contact Messages</h2>
+        <div><h2>Contact Messages</h2><p>Messages sent through the website. Mark them read once handled.</p></div>
       </PageHeader>
 
       <TableWrap>
@@ -161,18 +174,18 @@ export default function Messages() {
               ? <tr><td colSpan={7}><Empty><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><p>No messages yet</p></Empty></td></tr>
               : leads.map((l) => (
                   <tr key={l._id} data-unread={!l.isRead}>
-                    <td style={{ fontWeight: 600 }}>
+                    <td data-label="Name" style={{ fontWeight: 600 }}>
                       {!l.isRead && <UnreadDot />}{l.name}
                     </td>
-                    <td style={{ color: "#0254a0" }}>{l.email}</td>
-                    <td>{l.phone}</td>
-                    <td>{l.subject}</td>
-                    <td style={{ color: "#33425e", maxWidth: 200 }}>{l.message.slice(0, 60)}{l.message.length > 60 ? "…" : ""}</td>
-                    <td style={{ color: "#33425e", fontSize: "0.8rem", whiteSpace: "nowrap" }}>
+                    <td data-label="Email" style={{ color: "#0254a0" }}>{l.email}</td>
+                    <td data-label="Phone">{l.phone}</td>
+                    <td data-label="Subject">{l.subject}</td>
+                    <td data-label="Message" style={{ color: "#3b4a63", maxWidth: 200 }}>{(l.message || "").slice(0, 60)}{(l.message || "").length > 60 ? "…" : ""}</td>
+                    <td data-label="Date" style={{ color: "#3b4a63", fontSize: "0.8rem", whiteSpace: "nowrap" }}>
                       {new Date(l.createdAt).toLocaleDateString("en-IN")}<br />
                       <span style={{ fontSize: "0.72rem" }}>{new Date(l.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span>
                     </td>
-                    <td>
+                    <td data-label="Actions">
                       <Actions>
                         <ActionBtn onClick={() => openModal(l)}>View</ActionBtn>
                         <ActionBtn onClick={() => toggleRead(l)}>{l.isRead ? "Unread" : "Read"}</ActionBtn>

@@ -1,9 +1,9 @@
 import api from "../api";
+import { apiBase } from "../../apiBase";
 
 const SERVICE_WORKER_URL = "/service-worker.js";
 const SERVICE_WORKER_ACTIVE_TIMEOUT_MS = 10000;
-const API_ROOT = (process.env.REACT_APP_API_URL || "http://localhost:5000/api").replace(/\/+$/, "");
-const BASE = API_ROOT.endsWith("/api") ? API_ROOT : `${API_ROOT}/api`;
+const BASE = apiBase();
 
 const urlBase64ToUint8Array = (base64String) => {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);

@@ -415,7 +415,151 @@ const sendSecurityAlertEmail = async ({ to, name, resetLink }) => {
   });
 };
 
+const detailRow = (label, value, strong = false) => `
+                      <tr>
+                        <td style="padding:9px 0;border-bottom:1px solid ${brand.border};font-size:14px;line-height:20px;color:${brand.muted};width:150px;">${label}</td>
+                        <td style="padding:9px 0;border-bottom:1px solid ${brand.border};font-size:14px;line-height:20px;color:${strong ? brand.primary : brand.ink};font-weight:${strong ? 800 : 700};">${value}</td>
+                      </tr>`;
+
+// Invoice email: same header, banner and footer as the other client emails.
+const buildInvoiceEmailHtml = ({ facts, link }) => {
+  const currentYear = new Date().getFullYear();
+  const f = Object.fromEntries(Object.entries(facts).map(([k, v]) => [k, escapeHtml(v)]));
+  const safeLink = escapeHtml(link);
+
+  return `<!doctype html>
+<html>
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="x-apple-disable-message-reformatting" />
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
+    <title>Invoice ${f.number} - ${brand.name}</title>
+  </head>
+  <body bgcolor="#EEF4FB" style="margin:0;padding:0;background:#EEF4FB;color:${brand.ink};font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased;color-scheme:light;forced-color-adjust:none;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">Invoice ${f.number} for ${f.amount}, due on ${f.dueDate}.</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#EEF4FB" style="border-collapse:collapse;background:#EEF4FB;color:${brand.ink};color-scheme:light;forced-color-adjust:none;">
+      <tr>
+        <td align="center" style="padding:28px 12px;">
+          <table role="presentation" width="650" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="width:100%;max-width:650px;border-collapse:separate;background:#ffffff;color:${brand.ink};border-radius:16px;overflow:hidden;box-shadow:0 20px 45px rgba(16,45,85,0.12);color-scheme:light;forced-color-adjust:none;">
+            <tr>
+              <td bgcolor="#ffffff" style="padding:22px 20px 18px;background:#ffffff;color:${brand.ink};border-bottom:3px solid ${brand.primary};">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+                  <tr>
+                    <td align="left" valign="middle" style="padding:0;">
+                      <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+                        <tr>
+                          <td valign="middle" style="padding:0 10px 0 0;">
+                            <img src="${getLogoUrl()}" width="54" alt="${brand.displayName} logo" style="display:block;width:54px;max-width:54px;height:auto;border:0;outline:none;text-decoration:none;" />
+                          </td>
+                          <td width="1" style="width:1px;background:#9AA8BC;font-size:1px;line-height:1px;">&nbsp;</td>
+                          <td valign="middle" style="padding:0 0 0 10px;">
+                            <div style="font-family:Arial,Helvetica,sans-serif;font-size:21px;line-height:25px;color:${brand.primary};font-weight:800;letter-spacing:1.3px;margin:0;white-space:nowrap;">${brand.displayName}</div>
+                            <div style="font-family:Arial,Helvetica,sans-serif;font-size:10px;line-height:15px;color:${brand.muted};font-weight:700;letter-spacing:2.6px;margin:0;white-space:nowrap;">${brand.tagline}</div>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                    <td align="right" valign="middle" style="padding-left:8px;font-size:12px;line-height:18px;color:${brand.ink};white-space:nowrap;">
+                      <a href="${brand.website}" style="color:${brand.ink};text-decoration:none;">www.arpassociates.in</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <tr>
+              <td bgcolor="${brand.primaryDark}" style="padding:30px 28px;background:${brand.primaryDark};">
+                <div style="font-size:30px;line-height:36px;color:#ffffff;font-weight:800;margin:0 0 6px;">Invoice ${f.number}</div>
+                <div style="font-size:17px;line-height:24px;color:#ffffff;font-weight:700;margin:0 0 13px;">Amount ${f.amount} &middot; Due ${f.dueDate}</div>
+                <div style="width:50px;height:4px;background:${brand.orange};border-radius:6px;margin:0 0 13px;"></div>
+                <div style="font-size:13px;line-height:21px;color:#DCEBFF;">The invoice PDF is attached to this email.</div>
+              </td>
+            </tr>
+
+            <tr>
+              <td bgcolor="#ffffff" style="padding:34px 34px 10px;background:#ffffff;color:${brand.ink};">
+                <p style="margin:0 0 18px;font-size:18px;line-height:28px;color:${brand.ink};">Dear <strong style="color:${brand.primary};">${f.name}</strong>,</p>
+                <p style="margin:0 0 14px;font-size:16px;line-height:28px;color:${brand.ink};">I hope you are well.</p>
+                <p style="margin:0 0 24px;font-size:16px;line-height:28px;color:${brand.ink};">Please find attached / linked below the invoice raised by <strong style="color:${brand.primary};">ARP &amp; Associates</strong> for your reference.</p>
+
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${brand.soft}" style="border-collapse:separate;background:${brand.soft};border:1px solid ${brand.border};border-radius:16px;">
+                  <tr>
+                    <td style="padding:18px 20px 10px;">
+                      <div style="font-size:16px;line-height:22px;color:${brand.primary};font-weight:800;margin:0 0 6px;">Invoice Details</div>
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+                        ${detailRow("Invoice Number", f.number)}
+                        ${detailRow("Invoice Date", f.date)}
+                        ${detailRow("Total Amount", f.amount, true)}
+                        ${f.balanceDue ? detailRow("Balance Due", f.balanceDue, true) : ""}
+                        ${detailRow("Due Date", f.dueDate)}
+                      </table>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td align="center" style="padding:14px 20px 22px;">
+                      <a href="${safeLink}" style="display:inline-block;background:${brand.primary};color:#ffffff;text-decoration:none;font-size:15px;font-weight:700;padding:13px 26px;border-radius:10px;">View Invoice</a>
+                      <div style="margin-top:10px;font-size:12px;line-height:18px;color:${brand.muted};word-break:break-all;">or open: <a href="${safeLink}" style="color:${brand.primary};">${safeLink}</a></div>
+                    </td>
+                  </tr>
+                </table>
+
+                <p style="margin:26px 0 8px;font-size:16px;line-height:28px;color:${brand.ink};">We request you to kindly make the payment on or before the due date. For any clarification, please feel free to contact us.</p>
+                <p style="margin:0 0 22px;font-size:16px;line-height:28px;color:${brand.ink};">Thank you for choosing <strong style="color:${brand.primary};">ARP &amp; Associates</strong>.</p>
+
+                <p style="margin:0 0 4px;font-size:15px;line-height:24px;color:${brand.ink};">Warm Regards,</p>
+                <p style="margin:0 0 26px;font-size:16px;line-height:24px;color:${brand.primary};font-weight:800;">ARP &amp; Associates</p>
+              </td>
+            </tr>
+
+            <tr>
+              <td bgcolor="#ffffff" style="padding:0 28px 30px;background:#ffffff;color:${brand.ink};">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${brand.soft}" style="border-collapse:separate;background:${brand.soft};border:1px solid ${brand.border};border-radius:16px;box-shadow:0 8px 22px rgba(11,92,173,0.08);padding:10px;">
+                  <tr>
+                    ${contactCard({ icon: "P", title: "Phone", value: brand.phone, href: "tel:+919032576131" })}
+                    ${contactCard({ icon: "E", title: "Email", value: brand.email, href: `mailto:${brand.email}` })}
+                  </tr>
+                  <tr>
+                    ${contactCard({ icon: "W", title: "Website", value: "www.arpassociates.in", href: brand.website })}
+                    ${contactCard({ icon: "H", title: "Working Hours", value: brand.hours, href: brand.website })}
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <tr>
+              <td align="center" bgcolor="${brand.primaryDark}" style="padding:30px 28px;background:${brand.primaryDark};">
+                <div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:28px;font-style:italic;color:#ffffff;margin-bottom:18px;">Your Growth, Our Commitment.</div>
+                <div style="width:280px;max-width:80%;height:1px;background:#7EADD9;margin:0 auto 18px;"></div>
+                <div style="font-size:12px;line-height:18px;color:#DCEBFF;">&copy; ${currentYear} ${brand.name}. All Rights Reserved.</div>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+};
+
+// Sends the invoice to the client with the PDF attached and the public link in the body.
+const sendInvoiceEmail = async ({ to, cc, subject, text, facts, link, attachment }) => {
+  await getTransporter().sendMail({
+    from: process.env.EMAIL_FROM,
+    to,
+    ...(cc ? { cc } : {}),
+    replyTo: brand.email,
+    subject: String(subject).replace(/[\r\n]/g, " "),
+    text,
+    html: buildInvoiceEmailHtml({ facts, link }),
+    attachments: attachment ? [{ filename: attachment.filename, content: attachment.content, contentType: "application/pdf" }] : [],
+  });
+};
+
 module.exports = {
+  buildInvoiceEmailHtml,
+  sendInvoiceEmail,
   sendAdminNotification,
   sendCustomerAcknowledgement,
   buildCustomerAcknowledgementHtml,

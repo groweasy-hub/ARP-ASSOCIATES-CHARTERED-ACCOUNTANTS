@@ -68,7 +68,7 @@ exports.getLeads = async (req, res, next) => {
     }
 
     if (search) {
-      const regex = new RegExp(search, "i");
+      const regex = new RegExp(String(search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
       filter.$or = [
         { name: regex },
         { email: regex },
@@ -78,14 +78,16 @@ exports.getLeads = async (req, res, next) => {
     }
 
     const sortOrder = sort === "oldest" ? 1 : -1;
-    const skip = (Number(page) - 1) * Number(limit);
+    const perPage = Math.min(200, Math.max(1, Math.floor(Number(limit)) || 10));
+    const pageNumber = Math.max(1, Math.floor(Number(page)) || 1);
+    const skip = (pageNumber - 1) * perPage;
 
     const [leads, total] = await Promise.all([
-      Lead.find(filter).sort({ createdAt: sortOrder }).skip(skip).limit(Number(limit)),
+      Lead.find(filter).sort({ createdAt: sortOrder }).skip(skip).limit(perPage),
       Lead.countDocuments(filter),
     ]);
 
-    res.json({ success: true, leads, total, page: Number(page), pages: Math.ceil(total / Number(limit)) });
+    res.json({ success: true, leads, total, page: pageNumber, pages: Math.ceil(total / perPage) });
   } catch (err) {
     next(err);
   }
@@ -97,14 +99,15 @@ exports.getStats = async (req, res, next) => {
     const now = new Date();
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-    const [total, todayCount, pending, contacted] = await Promise.all([
+    const [total, todayCount, pending, contacted, unread] = await Promise.all([
       Lead.countDocuments(),
       Lead.countDocuments({ createdAt: { $gte: todayStart } }),
       Lead.countDocuments({ status: { $in: ["New", "Follow Up"] } }),
       Lead.countDocuments({ status: "Contacted" }),
+      Lead.countDocuments({ isRead: { $ne: true } }),
     ]);
 
-    res.json({ success: true, stats: { total, today: todayCount, pending, contacted, messages: total } });
+    res.json({ success: true, stats: { total, today: todayCount, pending, contacted, unread, messages: total } });
   } catch (err) {
     next(err);
   }
@@ -132,7 +135,10 @@ exports.updateLead = async (req, res, next) => {
 
     const lead = await Lead.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
     if (!lead) return res.status(404).json({ success: false, message: "Lead not found" });
-    await writeAudit(req, "CLIENT_UPDATED", "LEADS", `${req.admin.email} updated lead ${lead.email}`);
+    // Opening a lead only marks it read; that is not an edit worth auditing.
+    if (status !== undefined || notes !== undefined) {
+      await writeAudit(req, "CLIENT_UPDATED", "LEADS", `${req.admin.email} updated lead ${lead.email}`);
+    }
     res.json({ success: true, lead });
   } catch (err) {
     next(err);

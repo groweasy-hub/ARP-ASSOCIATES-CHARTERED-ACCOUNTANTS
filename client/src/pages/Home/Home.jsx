@@ -1,4 +1,3 @@
-import CTASection from "../../components/CTA/CTASection.jsx";
 import HomeHeroSection from "../../components/Home Hero/HomeHeroSection.jsx";
 import OurServicesSection from "../../components/Our Services/OurServicesSection.jsx";
 import QualifiedTeamSection from "../../components/Qualified Team/QualifiedTeamSection.jsx";
@@ -13,7 +12,6 @@ function Home() {
       <OurServicesSection />
       <TechnologiesWeUseSection />
       <QualifiedTeamSection />
-      <CTASection />
     </>
   );
 }

@@ -13,7 +13,7 @@ export const LinksPage = styled.section`
   }
 `;
 
-export const LinksHero = styled.div`
+export const LinksHero = styled.div.attrs({ "data-page-hero": "" })`
   position: relative;
   display: grid;
   align-items: center;

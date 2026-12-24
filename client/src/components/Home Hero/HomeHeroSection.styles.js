@@ -36,7 +36,7 @@ const gentleTextFloat = keyframes`
   }
 `;
 
-export const HeroSection = styled.section`
+export const HeroSection = styled.section.attrs({ "data-page-hero": "" })`
   position: relative;
   overflow: hidden;
   min-height: calc(100vh - 82px);

@@ -18,6 +18,7 @@ import Disclaimer from "./pages/Legal/Disclaimer";
 import PrivacyPolicy from "./pages/Legal/PrivacyPolicy";
 import TermsOfUse from "./pages/Legal/TermsOfUse";
 import NotFound from "./pages/NotFound/NotFound";
+import SharedInvoice from "./pages/SharedInvoice/SharedInvoice";
 
 import { AuthProvider } from "./admin/context/AuthContext";
 import { ToastContainer } from "./admin/components/Toast";
@@ -34,6 +35,8 @@ import TeamManagement from "./admin/pages/TeamManagement";
 import UserProfile from "./admin/pages/UserProfile";
 import Notifications from "./admin/pages/Notifications";
 import Reminders from "./admin/pages/Reminders";
+import Invoices from "./admin/pages/Invoices";
+import InvoicesList from "./admin/pages/InvoicesList";
 import Unauthorized from "./admin/pages/Unauthorized";
 
 function RouteDocumentState() {
@@ -76,6 +79,9 @@ function App() {
               <Route path="/disclaimer" element={<Disclaimer />} />
             </Route>
 
+            {/* Public: invoice shared with a client by link, no sign-in */}
+            <Route path="/invoice/:token" element={<SharedInvoice />} />
+
             <Route
               path="/login"
               element={
@@ -115,6 +121,8 @@ function App() {
               <Route path="team/:id" element={<UserProfile />} />
               <Route path="notifications" element={<Notifications />} />
               <Route path="reminders" element={<Reminders />} />
+              <Route path="invoices" element={<InvoicesList />} />
+              <Route path="invoices/:id" element={<Invoices />} />
               <Route path="settings" element={<Settings />} />
               <Route path="change-password" element={<Settings forcePasswordChange />} />
               <Route path="unauthorized" element={<Unauthorized />} />

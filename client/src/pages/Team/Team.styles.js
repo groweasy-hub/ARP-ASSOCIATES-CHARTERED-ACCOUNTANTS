@@ -13,7 +13,7 @@ export const TeamPage = styled.section`
   }
 `;
 
-export const TeamHero = styled.div`
+export const TeamHero = styled.div.attrs({ "data-page-hero": "" })`
   position: relative;
   display: grid;
   align-items: center;

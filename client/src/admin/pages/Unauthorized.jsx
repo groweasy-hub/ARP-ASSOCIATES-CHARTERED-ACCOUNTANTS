@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 
 const Wrap = styled.div`min-height:calc(100vh - 120px);display:flex;align-items:center;justify-content:center`;
-const Card = styled.div`width:100%;max-width:440px;text-align:center;background:#fff;border-radius:14px;border:1px solid rgba(13,34,68,.07);box-shadow:0 2px 12px rgba(11,31,60,.07);padding:34px;h2{margin:0 0 8px;color:#0d2244}p{margin:0 0 22px;color:#33425e;line-height:1.6}button{height:42px;padding:0 18px;border:0;border-radius:8px;background:linear-gradient(135deg,#2c649c,#0254a0);color:#fff;font:inherit;font-weight:700;cursor:pointer}`;
+const Card = styled.div`width:100%;max-width:440px;text-align:center;background:#fff;border-radius:8px;border:1px solid #dfe5ec;box-shadow:0 1px 2px rgba(13, 34, 68, 0.04);padding:34px;h2{margin:0 0 8px;color:#0d2244}p{margin:0 0 22px;color:#3b4a63;line-height:1.6}button{height:42px;padding:0 18px;border:0;border-radius:4px;background:#0254a0;color:#fff;font:inherit;font-weight:700;cursor:pointer}`;
 
 export default function Unauthorized() {
   const navigate = useNavigate();

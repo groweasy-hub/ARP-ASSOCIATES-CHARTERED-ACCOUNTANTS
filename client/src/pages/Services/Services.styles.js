@@ -14,7 +14,7 @@ export const ServicesPage = styled.section`
   }
 `;
 
-export const Hero = styled.div`
+export const Hero = styled.div.attrs({ "data-page-hero": "" })`
   position: relative;
   display: grid;
   justify-items: center;

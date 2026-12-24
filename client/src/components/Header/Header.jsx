@@ -79,7 +79,16 @@ const socialLinks = [
 
 function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const currentYear = new Date().getFullYear();
+
+  // Transparent at the top of the page; becomes frosted white once content scrolls beneath it.
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     document.body.style.overflow = isMenuOpen ? "hidden" : "";
@@ -101,7 +110,7 @@ function Header() {
   const closeMenu = () => setIsMenuOpen(false);
 
   return (
-    <SiteHeader>
+    <SiteHeader $solid={isScrolled || isMenuOpen}>
       <HeaderInner>
         <Brand to="/" aria-label={`${brand.name} home`}>
           <BrandMark>
@@ -172,9 +181,7 @@ function Header() {
                   <FontAwesomeIcon icon={item.icon} />
                 </DrawerNavIcon>
                 <span>{item.label}</span>
-                {item.path === "/services" && (
-                  <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
-                )}
+                <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
               </DrawerNavLink>
             ))}
           </DrawerNav>

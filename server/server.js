@@ -7,12 +7,13 @@ dns.setServers(["8.8.8.8", "8.8.4.4"]);
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
+const migrateClientStatuses = require("./utils/migrateClientStatuses");
 const errorHandler = require("./middlewares/errorHandler");
 const { startTaskScheduler } = require("./controllers/tasksController");
 
 const app = express();
 
-connectDB().then(startTaskScheduler);
+connectDB().then(migrateClientStatuses).then(startTaskScheduler);
 
 const allowedOrigins = [
   process.env.CLIENT_URL,
@@ -38,8 +39,13 @@ const corsOptions = {
   optionsSuccessStatus: 204,
 };
 
-app.use(cors(corsOptions));
-app.options("*", cors(corsOptions));
+// Public pages (shared invoice links) are opened by clients from any device or address.
+const publicCors = cors({ origin: true, methods: ["GET", "OPTIONS"], optionsSuccessStatus: 204 });
+const adminCors = cors(corsOptions);
+app.use((req, res, next) => (req.path.startsWith("/api/public/") ? publicCors : adminCors)(req, res, next));
+app.options("*", (req, res, next) => (req.path.startsWith("/api/public/") ? publicCors : adminCors)(req, res, next));
+// Emailing an invoice uploads its PDF, so that one route accepts a larger body.
+app.use("/api/invoices/:id/email", express.json({ limit: "20mb" }));
 app.use(express.json({ limit: "5mb" }));
 
 app.use("/api/auth", require("./routes/auth"));
@@ -49,6 +55,8 @@ app.use("/api/clients", require("./routes/clients"));
 app.use("/api/users", require("./routes/users"));
 app.use("/api/tasks", require("./routes/tasks"));
 app.use("/api/billing", require("./routes/billing"));
+app.use("/api/invoices", require("./routes/invoices"));
+app.use("/api/public/invoices", require("./routes/publicInvoices"));
 app.use("/api/notifications", require("./routes/notifications"));
 app.use("/api/push", require("./routes/push"));
 
@@ -57,6 +65,11 @@ app.get("/api/health", (req, res) => {
     success: true,
     message: "ARP Associates API is running",
   });
+});
+
+// Unknown API addresses answer in JSON like every other API error.
+app.use("/api", (req, res) => {
+  res.status(404).json({ success: false, message: "API route not found" });
 });
 
 app.use(errorHandler);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import styled, { keyframes } from "styled-components";
 import api from "../api";
 import { toast } from "../components/Toast";
@@ -22,7 +22,7 @@ const Page = styled.div`
   background-position: center top;
   background-size: cover;
   background-repeat: no-repeat;
-  background-color: #edf5ff;
+  background-color: #eef4fb;
   font-family: Inter, "Segoe UI", sans-serif;
   box-sizing: border-box;
   overflow: hidden;
@@ -32,24 +32,18 @@ const Page = styled.div`
     height: 100vh;
     height: 100dvh;
     min-height: 0;
-    padding: clamp(24px, 3.5vw, 52px);
-    background-image:
-      linear-gradient(90deg, rgba(246, 251, 255, 0.5), rgba(246, 251, 255, 0.08)),
-      url("/login-bg-desktop.png"),
-      url("/images/login-bg-desktop.png");
-    background-position: center;
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-color: #edf5ff;
+    align-items: stretch;
+    padding: 0;
+    background: #f6f8fb;
   }
 `;
 
 const DesktopStage = styled.div`
-  width: min(1120px, 100%);
+  width: 100%;
   display: grid;
-  align-items: center;
-  grid-template-columns: minmax(310px, 0.9fr) minmax(390px, 470px);
-  gap: clamp(32px, 5.4vw, 76px);
+  align-items: stretch;
+  grid-template-columns: minmax(0, 0.9fr) minmax(30rem, 1.1fr);
+  gap: 0;
 
   @media (max-width: 1024px) {
     display: grid;
@@ -79,7 +73,7 @@ const MobileBrand = styled.div`
 
     h1 {
       margin: 0 0 5px;
-      color: #08265f;
+      color: #0d2244;
       font-size: clamp(1.62rem, 6.8vw, 2.18rem);
       line-height: 1;
       font-weight: 800;
@@ -105,7 +99,31 @@ const MobileBrand = styled.div`
 `;
 
 const BrandPanel = styled.section`
-  color: #08265f;
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2.75rem 4rem;
+  overflow: hidden;
+  background: #082b5c;
+  color: #ffffff;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0.08;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.6) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.6) 1px, transparent 1px);
+    background-size: 64px 64px;
+    pointer-events: none;
+  }
+
+  > * {
+    position: relative;
+  }
 
   @media (max-width: 1024px) {
     display: none;
@@ -115,64 +133,65 @@ const BrandPanel = styled.section`
 const BrandLockup = styled.div`
   display: flex;
   align-items: center;
-  gap: 18px;
-  margin-bottom: 30px;
+  gap: 0.875rem;
 
   img {
-    width: 62px;
-    height: 62px;
+    width: 3rem;
+    height: 3rem;
+    padding: 0.35rem;
+    border-radius: 4px;
+    background: #ffffff;
     object-fit: contain;
-    filter: drop-shadow(0 16px 28px rgba(2, 84, 160, 0.16));
   }
 `;
 
 const BrandCopy = styled.div`
   h1 {
-    margin: 0 0 7px;
-    color: #08265f;
-    font-size: clamp(1.55rem, 2.15vw, 2.08rem);
-    line-height: 1;
-    font-weight: 800;
-    letter-spacing: 0;
+    margin: 0 0 0.2rem;
+    color: #ffffff;
+    font-size: 1.1rem;
+    line-height: 1.2;
   }
 
   p {
     margin: 0;
-    color: #4b5b7b;
-    font-size: clamp(0.9rem, 1.08vw, 1.04rem);
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
   }
 `;
 
 const AccentLine = styled.div`
-  width: 54px;
-  height: 3px;
-  border-radius: 999px;
-  background: #075fe0;
-  margin: 0 0 22px 4px;
+  width: 5rem;
+  height: 1px;
+  margin: 0 0 2rem;
+  background: #dbe8f7;
 `;
 
 const IntroTitle = styled.h2`
-  margin: 0 0 18px;
-  color: #08265f;
-  font-size: clamp(1.28rem, 1.65vw, 1.62rem);
-  line-height: 1.12;
-  font-weight: 800;
+  max-width: 36rem;
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(2.2rem, 4vw, 4rem);
+  line-height: 1.05;
+  letter-spacing: -0.045em !important;
 `;
 
 const IntroText = styled.p`
-  max-width: 340px;
-  margin: 0;
-  color: #435373;
-  font-size: clamp(0.86rem, 1vw, 0.98rem);
-  line-height: 1.55;
+  max-width: 32rem;
+  margin: 1.5rem 0 0;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 1rem;
+  line-height: 1.75;
 `;
 
 const Card = styled.div`
   width: 100%;
   max-width: 440px;
   background: #fff;
-  border-radius: 16px;
-  box-shadow: 0 24px 80px rgba(11, 31, 60, 0.16);
+  border-radius: 8px;
+  box-shadow: 0 18px 42px rgba(13, 34, 68, 0.16);
   overflow: hidden;
   animation: ${fadeUp} 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -180,25 +199,27 @@ const Card = styled.div`
     width: min(100%, 342px);
     max-width: calc(100vw - 36px);
     justify-self: center;
-    border-radius: 22px;
+    border-radius: 8px;
     background: rgba(255, 255, 255, 0.96);
     border: 1px solid rgba(255, 255, 255, 0.85);
-    box-shadow: 0 28px 70px rgba(11, 31, 60, 0.12);
+    box-shadow: 0 18px 42px rgba(13, 34, 68, 0.16);
     backdrop-filter: blur(16px);
   }
 
   @media (min-width: 1025px) {
-    max-width: 470px;
-    border-radius: 20px;
-    background: rgba(255, 255, 255, 0.94);
-    border: 1px solid rgba(255, 255, 255, 0.82);
-    box-shadow: 0 32px 90px rgba(11, 31, 60, 0.14);
-    backdrop-filter: blur(18px);
+    max-width: 28rem;
+    align-self: center;
+    justify-self: center;
+    border-radius: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
   }
 `;
 
 const CardTop = styled.div`
-  background: linear-gradient(135deg, #2c649c 0%, #0254a0 100%);
+  background: #0254a0;
   padding: 36px 40px 32px;
   text-align: center;
 
@@ -211,14 +232,14 @@ const CardTop = styled.div`
 
     h1 {
       margin: 10px 0 7px;
-      color: #061f55;
+      color: #0d2244;
       font-size: 1.26rem;
       line-height: 1.08;
       font-weight: 800;
     }
 
     p {
-      color: #2f80ff;
+      color: #0254a0;
       font-size: 0.62rem;
       font-weight: 800;
       letter-spacing: 0.18em;
@@ -228,21 +249,21 @@ const CardTop = styled.div`
 
   @media (min-width: 1025px) {
     background: transparent;
-    padding: 28px 38px 12px;
+    padding: 0 0 1.75rem;
+    text-align: left;
 
     h1 {
-      margin: 8px 0 0;
-      color: #061f55;
-      font-size: 1.3rem;
+      margin: 0.5rem 0 0;
+      color: #0d2244;
+      font-size: 1.75rem;
       line-height: 1.15;
-      font-weight: 800;
+      letter-spacing: -0.025em !important;
     }
 
     p {
-      color: #2f80ff;
-      font-size: 0.68rem;
-      font-weight: 800;
-      letter-spacing: 0.22em;
+      color: #0254a0;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
     }
   }
@@ -281,7 +302,7 @@ const ShieldMark = styled.div`
   height: 78px;
   margin: 0 auto 18px;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgba(2, 84, 160, 0.08), rgba(2, 84, 160, 0.18));
+  background: #eef4fb;
   box-shadow: inset 0 0 0 12px rgba(2, 84, 160, 0.08);
 
   span {
@@ -291,8 +312,8 @@ const ShieldMark = styled.div`
     place-items: center;
     border-radius: 50%;
     color: #ffffff;
-    background: linear-gradient(135deg, #2f80ff, #0254a0);
-    box-shadow: 0 12px 24px rgba(2, 84, 160, 0.24);
+    background: #0254a0;
+    box-shadow: none;
   }
 
   svg {
@@ -318,13 +339,13 @@ const ShieldMark = styled.div`
   }
 
   @media (min-width: 1025px) {
+    display: none !important;
     width: 66px;
     height: 66px;
-    display: grid;
     place-items: center;
     margin: 0 auto 12px;
     border-radius: 50%;
-    background: linear-gradient(135deg, rgba(2, 84, 160, 0.08), rgba(2, 84, 160, 0.18));
+    background: #eef4fb;
     box-shadow: inset 0 0 0 10px rgba(2, 84, 160, 0.08);
 
     span {
@@ -334,8 +355,8 @@ const ShieldMark = styled.div`
       place-items: center;
       border-radius: 50%;
       color: #ffffff;
-      background: linear-gradient(135deg, #2f80ff, #0254a0);
-      box-shadow: 0 12px 24px rgba(2, 84, 160, 0.24);
+      background: #0254a0;
+      box-shadow: none;
     }
 
     svg {
@@ -353,7 +374,7 @@ const CardBody = styled.div`
   }
 
   @media (min-width: 1025px) {
-    padding: 14px 38px 28px;
+    padding: 0;
   }
 `;
 
@@ -366,7 +387,7 @@ const Field = styled.div`
 
     label {
       margin-bottom: 7px;
-      color: #061f55;
+      color: #0d2244;
       font-size: 0.74rem;
       font-weight: 800;
     }
@@ -377,7 +398,7 @@ const Field = styled.div`
 
     label {
       margin-bottom: 8px;
-      color: #061f55;
+      color: #0d2244;
       font-size: 0.86rem;
       font-weight: 700;
     }
@@ -428,12 +449,12 @@ const Input = styled.input`
   width: 100%;
   height: 48px;
   padding: 0 16px;
-  color: #26395d;
+  color: #2a3a55;
   font: inherit;
   font-size: .9rem;
-  background: #f6fbff;
+  background: #f2f5f9;
   border: 1.5px solid rgba(13,34,68,.16);
-  border-radius: 8px;
+  border-radius: 4px;
   outline: none;
   box-sizing: border-box;
   transition: border-color 150ms;
@@ -443,12 +464,12 @@ const Input = styled.input`
   @media (max-width: 1024px) {
     height: 44px;
     padding: 0 14px 0 ${({ $icon }) => ($icon ? "44px" : "14px")};
-    border-radius: 10px;
+    border-radius: 8px;
     background: rgba(255, 255, 255, 0.8);
     border: 1.5px solid rgba(9, 35, 84, 0.14);
-    color: #061f55;
+    color: #0d2244;
     font-size: 0.78rem;
-    box-shadow: 0 10px 28px rgba(11, 31, 60, 0.04);
+    box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
 
     &::placeholder {
       color: #7b8aa5;
@@ -458,12 +479,12 @@ const Input = styled.input`
   @media (min-width: 1025px) {
     height: 48px;
     padding: 0 16px 0 ${({ $icon }) => ($icon ? "52px" : "16px")};
-    border-radius: 10px;
+    border-radius: 8px;
     background: rgba(255, 255, 255, 0.78);
     border: 1.5px solid rgba(9, 35, 84, 0.15);
-    color: #061f55;
+    color: #0d2244;
     font-size: 0.88rem;
-    box-shadow: 0 10px 28px rgba(11, 31, 60, 0.04);
+    box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
 
     &::placeholder {
       color: #7b8aa5;
@@ -475,10 +496,10 @@ const SubmitBtn = styled.button`
   width: 100%;
   height: 50px;
   margin-top: 8px;
-  background: linear-gradient(135deg, #2c649c 0%, #0254a0 100%);
+  background: #0254a0;
   color: #fff;
   border: none;
-  border-radius: 8px;
+  border-radius: 4px;
   font-size: 1rem;
   font-weight: 700;
   font-family: inherit;
@@ -490,17 +511,17 @@ const SubmitBtn = styled.button`
   @media (max-width: 1024px) {
     height: 46px;
     margin-top: 4px;
-    border-radius: 10px;
+    border-radius: 8px;
     font-size: 0.9rem;
-    box-shadow: 0 18px 34px rgba(2, 84, 160, 0.24);
+    box-shadow: none;
   }
 
   @media (min-width: 1025px) {
     height: 50px;
     margin-top: 8px;
-    border-radius: 10px;
+    border-radius: 8px;
     font-size: 0.95rem;
-    box-shadow: 0 18px 34px rgba(2, 84, 160, 0.24);
+    box-shadow: none;
   }
 `;
 
@@ -518,14 +539,14 @@ const TextBtn = styled.button`
   @media (max-width: 1024px) {
     width: auto;
     margin: 0;
-    color: #005bd7;
+    color: #0254a0;
     font-size: 0.76rem;
   }
 
   @media (min-width: 1025px) {
     width: auto;
     margin: 0;
-    color: #005bd7;
+    color: #0254a0;
     font-size: 0.84rem;
   }
 `;
@@ -536,7 +557,7 @@ const ToggleBtn = styled.button`
   top: 10px;
   border: 0;
   background: transparent;
-  color: #33425e;
+  color: #3b4a63;
   cursor: pointer;
   font: inherit;
   font-size: .78rem;
@@ -548,7 +569,7 @@ const ToggleBtn = styled.button`
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: #061f55;
+    color: #0d2244;
     font-size: 0.76rem;
     transform: translateY(-50%);
   }
@@ -559,7 +580,7 @@ const ToggleBtn = styled.button`
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: #061f55;
+    color: #0d2244;
     font-size: 0.84rem;
     transform: translateY(-50%);
   }
@@ -569,7 +590,7 @@ const RememberRow = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #33425e;
+  color: #3b4a63;
   font-size: .85rem;
   margin-bottom: 14px;
 
@@ -624,7 +645,7 @@ const SecureNote = styled.div`
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: #edf5ff;
+    background: #eef4fb;
     color: #0254a0;
     font-style: normal;
   }
@@ -649,7 +670,7 @@ const SecureNote = styled.div`
       display: grid;
       place-items: center;
       border-radius: 50%;
-      background: #edf5ff;
+      background: #eef4fb;
       color: #0254a0;
       font-style: normal;
     }
@@ -666,7 +687,7 @@ const SecureTitle = styled.strong`
 
   @media (max-width: 1024px) {
     display: block;
-    color: #061f55;
+    color: #0d2244;
     font-size: 0.78rem;
     font-weight: 700;
   }
@@ -700,6 +721,10 @@ export default function AdminLogin() {
   const [otpSent, setOtpSent] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Page the user was sent here from (e.g. a notification link), to return to after signing in.
+  const from = location.state?.from;
+  const returnTo = typeof from === "string" && from.startsWith("/admin/") && !from.startsWith("/admin/login") ? from : "/admin/dashboard";
   const [searchParams] = useSearchParams();
 
   useEffect(() => {
@@ -763,7 +788,7 @@ export default function AdminLogin() {
       if (form.remember) localStorage.setItem("arp_remember_email", form.email);
       else localStorage.removeItem("arp_remember_email");
       toast.success("Welcome back!");
-      navigate("/admin/dashboard");
+      navigate(returnTo, { replace: true });
     } else {
       setError(res.message || "Incorrect email or password");
     }
@@ -787,11 +812,17 @@ export default function AdminLogin() {
               <p>Chartered Accountants</p>
             </BrandCopy>
           </BrandLockup>
-          <AccentLine />
-          <IntroTitle>Secure Admin Access</IntroTitle>
-          <IntroText>
-            Welcome back! Please sign in to access your admin dashboard and manage your organization with ease.
-          </IntroText>
+          <div>
+            <AccentLine />
+            <BrandCopy><p>Admin workspace</p></BrandCopy>
+            <IntroTitle style={{ marginTop: "1rem" }}>Clients, compliance and billing in one place.</IntroTitle>
+            <IntroText>
+              Sign in to manage leads, client records, tasks and reminders for the practice.
+            </IntroText>
+          </div>
+          <BrandCopy>
+            <p>Secure admin access · {brand.shortAddress}</p>
+          </BrandCopy>
         </BrandPanel>
         <Card>
         <CardTop>

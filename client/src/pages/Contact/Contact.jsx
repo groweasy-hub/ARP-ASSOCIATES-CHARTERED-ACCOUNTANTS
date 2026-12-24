@@ -1,3 +1,4 @@
+import { apiBase } from "../../apiBase";
 import { useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -48,10 +49,7 @@ const initialFormValues = {
   message: "",
 };
 
-const API_ROOT = (
-  process.env.REACT_APP_API_URL || "http://localhost:5000/api"
-).replace(/\/+$/, "");
-const API_BASE = API_ROOT.endsWith("/api") ? API_ROOT : `${API_ROOT}/api`;
+const API_BASE = apiBase();
 
 const contactCards = [
   { title: "Call Us", value: "+91 9032576131", icon: faPhone },

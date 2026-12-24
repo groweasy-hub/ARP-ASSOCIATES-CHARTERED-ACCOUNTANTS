@@ -5,10 +5,19 @@ export const SiteHeader = styled.header`
   position: sticky;
   top: 0;
   z-index: ${({ theme }) => theme.zIndex.header};
-  background: rgba(255, 255, 255, 0.97);
+  /* Take no space in the page flow, so the page's top section shows behind the header. */
+  margin-bottom: calc(-1 * var(--site-header-h, 80px));
+  /* Transparent over the top of the page; frosted white once the page scrolls under it. */
+  background: ${({ $solid }) => ($solid ? "rgba(255, 255, 255, 0.86)" : "transparent")};
+  box-shadow: ${({ $solid }) => ($solid ? "0 1px 0 rgba(13, 34, 68, 0.06), 0 6px 18px rgba(13, 34, 68, 0.06)" : "none")};
+  backdrop-filter: ${({ $solid }) => ($solid ? "saturate(160%) blur(12px)" : "none")};
+  -webkit-backdrop-filter: ${({ $solid }) => ($solid ? "saturate(160%) blur(12px)" : "none")};
+  transition:
+    background 0.25s ease,
+    box-shadow 0.25s ease;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
-    background: rgba(255, 255, 255, 0.94);
+    background: ${({ $solid }) => ($solid ? "rgba(255, 255, 255, 0.92)" : "transparent")};
   }
 `;
 
@@ -503,6 +512,16 @@ export const DrawerNavLink = styled(NavLink)`
     justify-self: end;
     width: 12px;
     height: 12px;
+    opacity: 0;
+    transform: translateX(-4px);
+    transition:
+      opacity ${({ theme }) => theme.transitions.fast},
+      transform ${({ theme }) => theme.transitions.fast};
+  }
+
+  &.active > svg {
+    opacity: 1;
+    transform: none;
   }
 
   &.active,

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, useCallback } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import styled, { keyframes } from "styled-components";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -17,9 +17,10 @@ import {
   faFileInvoiceDollar,
   faFilter,
   faEye,
+  faXmark,
+  faChevronRight,
   faEnvelope,
   faIdCard,
-  faLocationDot,
   faMoneyBillWave,
   faPen,
   faPhone,
@@ -38,90 +39,36 @@ import { toast } from "../components/Toast";
 import { useAuth } from "../context/AuthContext";
 import { hasPermission } from "../permissions";
 
+import { pageHeaderCss } from "../styles/sita";
 const fadeIn = keyframes`from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}`;
 const PageHeader = styled.div`
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-  h2 {
-    margin: 0 0 4px;
-    color: #0d2244;
-    font-size: 1.08rem;
-  }
-  p {
-    margin: 0;
-    color: #000000;
-    font-size: 0.78rem;
-  }
-
-  @media (max-width: 768px) {
-    align-items: center;
-    gap: 10px;
-    margin: 0 0 10px;
-
-    h2 {
-      color: #071e49;
-      font-size: 1.42rem;
-      line-height: 1.12;
-      margin-bottom: 6px;
-      letter-spacing: 0;
-    }
-
-    p {
-      color: #000000;
-      font-size: 0.9rem;
-      line-height: 1.35;
-    }
-  }
-`;
-const Toolbar = styled.div`
-  display: flex;
-  gap: 9px;
-  flex-wrap: wrap;
-  min-width: 0;
-  margin-bottom: 12px;
+  ${pageHeaderCss}
 `;
 const ActiveFilterNote = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
   margin: -4px 0 12px;
-  color: #33425e;
-  font-size: 0.72rem;
-  font-weight: 700;
-`;
-const Input = styled.input`
-  width: 100%;
-  max-width: 240px;
-  height: 36px;
-  padding: 0 11px;
-  border: 1.5px solid rgba(13, 34, 68, 0.16);
-  border-radius: 7px;
-  font: inherit;
-  font-size: 0.78rem;
-  color: #26395d;
-  outline: none;
-  &:focus {
-    border-color: #0254a0;
+  color: #3b4a63;
+  font-size: 0.75rem;
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #0254a0;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
   }
-`;
-const Select = styled.select`
-  height: 36px;
-  padding: 0 10px;
-  border: 1.5px solid rgba(13, 34, 68, 0.16);
-  border-radius: 7px;
-  background: #fff;
-  font: inherit;
-  font-size: 0.78rem;
-  color: #26395d;
-  outline: none;
 `;
 const PrimaryBtn = styled.button`
   height: 36px;
   padding: 0 14px;
   border: 0;
-  border-radius: 7px;
-  background: linear-gradient(135deg, #2c649c, #0254a0);
+  border-radius: 4px;
+  background: #0254a0;
   color: #fff;
   font: inherit;
   font-size: 0.78rem;
@@ -142,14 +89,14 @@ const ProfileEditBtn = styled(PrimaryBtn)`
     gap: 7px;
     border-radius: 8px;
     font-size: 0.62rem;
-    box-shadow: 0 8px 18px rgba(2, 84, 160, 0.18);
+    box-shadow: none;
   }
 `;
 const SecondaryBtn = styled.button`
   height: 36px;
   padding: 0 14px;
-  border: 1px solid rgba(13, 34, 68, 0.16);
-  border-radius: 7px;
+  border: 1px solid #c9d2dd;
+  border-radius: 4px;
   background: #fff;
   color: #0d2244;
   font: inherit;
@@ -159,21 +106,14 @@ const SecondaryBtn = styled.button`
 `;
 const TableWrap = styled.div`
   background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 18px 45px rgba(11, 31, 60, 0.08);
-  border: 1px solid rgba(13, 34, 68, 0.08);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
+  border: 1px solid #dfe5ec;
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-`;
-const ClientListTableWrap = styled(TableWrap)`
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
 `;
 const DesktopClientsView = styled.div`
   @media (max-width: 768px) {
@@ -191,7 +131,7 @@ const MobileClientsView = styled.div`
 const MobileClientsHeader = styled.div`
   h2 {
     margin: 0 0 2px;
-    color: #071e49;
+    color: #0d2244;
     font-size: 1.18rem;
     font-weight: 800;
   }
@@ -202,11 +142,11 @@ const MobileSearchBox = styled.label`
   align-items: center;
   gap: 9px;
   padding: 0 12px;
-  border: 1px solid rgba(13, 34, 68, 0.14);
-  border-radius: 8px;
+  border: 1px solid #c9d2dd;
+  border-radius: 4px;
   background: #ffffff;
-  color: #64748b;
-  box-shadow: 0 2px 8px rgba(11, 31, 60, 0.03);
+  color: #5d6b80;
+  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
 
   svg {
     width: 14px;
@@ -223,6 +163,22 @@ const MobileSearchBox = styled.label`
     font-size: 0.78rem;
     background: transparent;
   }
+
+  .clear {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #eef2f6;
+    color: #5d6b80;
+  }
+  .clear svg {
+    width: 11px;
+  }
 `;
 const MobileControlRow = styled.div`
   display: grid;
@@ -232,8 +188,8 @@ const MobileControlRow = styled.div`
 const MobileSelect = styled.select`
   height: 36px;
   padding: 0 10px;
-  border: 1px solid rgba(13, 34, 68, 0.14);
-  border-radius: 8px;
+  border: 1px solid #c9d2dd;
+  border-radius: 4px;
   background: #fff;
   color: #0d2244;
   font: inherit;
@@ -245,8 +201,8 @@ const MobileFilterBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  border: 1px solid rgba(13, 34, 68, 0.14);
-  border-radius: 8px;
+  border: 1px solid #c9d2dd;
+  border-radius: 4px;
   background: #fff;
   color: #0d2244;
   font: inherit;
@@ -257,8 +213,8 @@ const MobileAddBtn = styled.button`
   height: 36px;
   padding: 0 13px;
   border: 0;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #2c649c, #0254a0);
+  border-radius: 4px;
+  background: #0254a0;
   color: #fff;
   font: inherit;
   font-size: 0.74rem;
@@ -273,6 +229,49 @@ const MobileStatsGrid = styled.div`
 const ClientSummaryGrid = styled(MobileStatsGrid)`
   margin-bottom: 14px;
 
+  @media (min-width: 769px) {
+    gap: 1px;
+    margin-bottom: 1.25rem;
+    overflow: hidden;
+    border: 1px solid #dfe5ec;
+    border-radius: 8px;
+    background: #dfe5ec;
+
+    && > * {
+      min-height: 0;
+      grid-template-columns: 2.5rem minmax(0, 1fr);
+      grid-template-areas: "icon label" "icon value";
+      place-items: initial;
+      align-content: center;
+      column-gap: 0.875rem;
+      row-gap: 0.375rem;
+      padding: 1.25rem 1.5rem;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      text-align: left;
+    }
+
+    && > * > :first-child {
+      grid-area: icon;
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 4px;
+    }
+
+    && > * strong {
+      grid-area: value;
+      font-size: 1.375rem;
+      letter-spacing: -0.03em;
+    }
+
+    && > * span {
+      grid-area: label;
+      color: #5d6b80;
+      font-size: 0.8rem;
+    }
+  }
+
   @media (max-width: 768px) {
     margin-bottom: 0;
   }
@@ -284,20 +283,20 @@ const MobileStatCard = styled.div`
   align-content: center;
   gap: 6px;
   padding: 10px 6px;
-  border: 1px solid rgba(13, 34, 68, 0.08);
-  border-radius: 12px;
+  border: 1px solid #dfe5ec;
+  border-radius: 8px;
   background: #ffffff;
-  box-shadow: 0 4px 14px rgba(11, 31, 60, 0.05);
+  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
   text-align: center;
 
   strong {
-    color: #071e49;
+    color: #0d2244;
     font-size: 1rem;
     line-height: 1;
   }
 
   span {
-    color: #33425e;
+    color: #3b4a63;
     font-size: 0.64rem;
     line-height: 1.25;
   }
@@ -307,23 +306,52 @@ const MobileStatIcon = styled.div`
   height: 34px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
-  background: ${({ $bg }) => $bg || "#eaf3fb"};
+  border-radius: 4px;
+  background: ${({ $bg }) => $bg || "#eef4fb"};
   color: ${({ $color }) => $color || "#0254a0"};
 
   svg {
     width: 15px;
   }
 `;
+const StatFilterCard = styled(MobileStatCard).attrs({ as: "button", type: "button" })`
+  position: relative;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: ${({ $active }) => ($active ? "#f2f5f9" : "#ffffff")};
+  border-color: ${({ $active }) => ($active ? "#0254a0" : "#dfe5ec")};
+  box-shadow: ${({ $active }) => ($active ? "inset 0 -2px 0 #0254a0" : "none")};
+  transition: background 150ms ease;
+
+  &:hover {
+    background: #f2f5f9;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #0254a0;
+    outline-offset: -2px;
+  }
+
+  @media (min-width: 769px) {
+    border: 0 !important;
+    border-radius: 0 !important;
+    text-align: left !important;
+    box-shadow: ${({ $active }) => ($active ? "inset 0 -2px 0 #0254a0" : "none")} !important;
+    background: ${({ $active }) => ($active ? "#f2f5f9" : "#ffffff")} !important;
+  }
+`;
+
 const MobileClientList = styled.div`
   display: grid;
   gap: 12px;
 `;
 const ClientGroupTitle = styled.div`
   padding: 9px 10px;
-  border: 1px solid rgba(13, 34, 68, 0.08);
-  border-radius: 9px;
-  background: #f6fbff;
+  border: 1px solid #dfe5ec;
+  border-radius: 8px;
+  background: #f2f5f9;
   color: #0d2244;
   font-size: 0.72rem;
   font-weight: 900;
@@ -334,10 +362,10 @@ const MobileClientCard = styled.article`
   display: grid;
   gap: 10px;
   padding: 12px;
-  border: 1px solid rgba(13, 34, 68, 0.09);
-  border-radius: 12px;
+  border: 1px solid #dfe5ec;
+  border-radius: 8px;
   background: #ffffff;
-  box-shadow: 0 4px 14px rgba(11, 31, 60, 0.05);
+  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
   cursor: pointer;
 
   &:focus-visible {
@@ -356,8 +384,8 @@ const MobileClientLogo = styled.div`
   height: 48px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
-  background: ${({ $tone }) => $tone || "#eaf3fb"};
+  border-radius: 8px;
+  background: ${({ $tone }) => $tone || "#eef4fb"};
   color: ${({ $color }) => $color || "#0254a0"};
 
   svg {
@@ -369,7 +397,7 @@ const MobileClientTitle = styled.div`
 
   h3 {
     margin: 0 0 5px;
-    color: #071e49;
+    color: #0d2244;
     font-size: 0.93rem;
     font-weight: 800;
     line-height: 1.25;
@@ -380,7 +408,7 @@ const MobileClientTitle = styled.div`
     display: flex;
     align-items: center;
     gap: 7px;
-    color: #33425e;
+    color: #3b4a63;
     font-size: 0.72rem;
   }
 `;
@@ -389,19 +417,19 @@ const MobileClientDetails = styled.div`
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 14px;
   padding-top: 9px;
-  border-top: 1px solid rgba(13, 34, 68, 0.08);
+  border-top: 1px solid #dfe5ec;
 `;
 const MobileClientMeta = styled.div`
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #33425e;
+  color: #3b4a63;
   font-size: 0.68rem;
 
   svg {
     width: 12px;
-    color: #64748b;
+    color: #5d6b80;
     flex: 0 0 auto;
   }
 
@@ -412,28 +440,25 @@ const MobileClientMeta = styled.div`
     white-space: nowrap;
   }
 `;
-const MobileAddress = styled(MobileClientMeta)`
-  grid-column: 1 / -1;
-`;
 const MobileBillingMiniGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 7px;
   padding-top: 9px;
-  border-top: 1px solid rgba(13, 34, 68, 0.08);
+  border-top: 1px solid #dfe5ec;
 `;
 const MobileBillingMini = styled.div`
   min-width: 0;
   display: grid;
   gap: 4px;
   padding: 8px 6px;
-  border: 1px solid rgba(13, 34, 68, 0.08);
+  border: 1px solid #dfe5ec;
   border-radius: 8px;
-  background: #fbfdff;
+  background: #f6f8fb;
   text-align: center;
 
   span {
-    color: #64748b;
+    color: #5d6b80;
     font-size: 0.5rem;
     font-weight: 800;
     line-height: 1.15;
@@ -441,7 +466,7 @@ const MobileBillingMini = styled.div`
   }
 
   strong {
-    color: ${({ $pending }) => ($pending ? "#f97316" : "#071e49")};
+    color: ${({ $pending }) => ($pending ? "#f97316" : "#0d2244")};
     font-size: 0.66rem;
     font-weight: 900;
     line-height: 1;
@@ -461,7 +486,7 @@ const MobileOutlineBtn = styled.button`
   justify-content: center;
   gap: 7px;
   border: 1px solid rgba(2, 84, 160, 0.24);
-  border-radius: 8px;
+  border-radius: 4px;
   background: #ffffff;
   color: #0254a0;
   font: inherit;
@@ -472,145 +497,33 @@ const MobileOutlineBtn = styled.button`
     width: 12px;
   }
 `;
-const Table = styled.table`
-  width: 100%;
-  min-width: 1440px;
-  border-collapse: collapse;
-  font-size: 0.7rem;
-  th {
-    padding: 14px 16px;
-    text-align: center;
-    color: #26395d;
-    font-weight: 800;
-    font-weight: 700 !important;
-    font-size: 0.58rem;
-    text-transform: uppercase;
-    letter-spacing: 0;
-    background: #fbfdff;
-    border-bottom: 1px solid rgba(13, 34, 68, 0.09);
-    white-space: nowrap;
-  }
-  th:first-child,
-  td:first-child {
-    min-width: 260px;
-  }
-  td {
-    padding: 13px 16px;
-    color: #0d2244;
-    border-bottom: 1px solid rgba(13, 34, 68, 0.08);
-    vertical-align: middle;
-    white-space: nowrap;
-    font-weight: 600;
-  }
-  tr:last-child td {
-    border-bottom: 0;
-  }
-  tr:hover td {
-    background: #f9fbff;
-  }
-`;
-const TableGroupRow = styled.tr`
-  td {
-    padding: 10px 16px;
-    background: #f6fbff;
-    color: #0d2244;
-    font-size: 0.66rem;
-    font-weight: 900;
-    text-align: left;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  &:hover td {
-    background: #f6fbff;
-  }
-`;
-const ClickableRow = styled.tr`
-  cursor: pointer;
-  &:focus-visible td {
-    outline: 2px solid #0254a0;
-    outline-offset: -2px;
-  }
-`;
-const DesktopClientCell = styled.div`
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-`;
-const DesktopClientAvatar = styled.span`
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
-  background: ${({ $bg }) => $bg || "#0d2244"};
-  color: #ffffff;
-  font-size: 0.68rem;
-  font-weight: 900;
-`;
-const DesktopClientName = styled.span`
-  display: block;
-  max-width: 230px;
-  overflow: hidden;
-  color: #0d2244;
-  font-weight: 900;
-  font-weight: 700 !important;
-  white-space: normal;
-  overflow-wrap: anywhere;
-`;
-const DesktopMutedCell = styled.span`
-  display: block;
-  max-width: ${({ $width }) => $width || "180px"};
-  overflow: hidden;
-  color: #26395d;
-  text-overflow: ellipsis;
-`;
-const DesktopEmail = styled(DesktopMutedCell)`
-  color: #0b66d8;
-`;
-const DesktopPayment = styled.span`
-  display: block;
-  text-align: center;
-  color: ${({ $pending }) => ($pending ? "#f97316" : "#15803d")};
-  font-size: 0.76rem;
-  font-weight: 900;
-`;
-const DesktopCountValue = styled.span`
-  display: block;
-  text-align: center;
-  color: #0d2244;
-  font-size: 0.76rem;
-  font-weight: 900;
-`;
 const Badge = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 5px 10px;
-  border-radius: 999px;
+  border-radius: 10px;
   font-size: 0.58rem;
   font-weight: 900;
   background: ${({ $status }) =>
     ({
-      Active: "#ecfdf3",
-      Inactive: "#f3f4f6",
-      Prospect: "#fffbeb",
-      Closed: "#fef2f2",
-      Completed: "#ecfdf3",
-      Pending: "#fffbeb",
-      "In Progress": "#eaf3fb",
+      Active: "#edf6f0",
+      Inactive: "#fbeeee",
+      Prospect: "#fbf3e8",
+      Closed: "#fbeeee",
+      Completed: "#edf6f0",
+      Pending: "#fbf3e8",
+      "In Progress": "#eef4fb",
       "Waiting for Client": "#fef3c7",
     })[$status] || "#f3f4f6"};
   color: ${({ $status }) =>
     ({
-      Active: "#087443",
-      Inactive: "#374151",
-      Prospect: "#b45309",
+      Active: "#2f7a52",
+      Inactive: "#b42318",
+      Prospect: "#9a5b16",
       Closed: "#b42318",
-      Completed: "#087443",
-      Pending: "#b45309",
+      Completed: "#2f7a52",
+      Pending: "#9a5b16",
       "In Progress": "#0254a0",
       "Waiting for Client": "#92400e",
     })[$status] || "#374151"};
@@ -619,14 +532,14 @@ const Badge = styled.span`
     content: "";
     width: 5px;
     height: 5px;
-    border-radius: 999px;
+    border-radius: 10px;
     background: currentColor;
   }
 `;
 const Empty = styled.div`
   padding: 38px 18px;
   text-align: center;
-  color: #33425e;
+  color: #3b4a63;
   p {
     margin: 0 0 12px;
     font-size: 0.8rem;
@@ -635,8 +548,8 @@ const Empty = styled.div`
 const Skeleton = styled.div`
   height: 16px;
   width: 100%;
-  border-radius: 6px;
-  background: linear-gradient(90deg, #f0f4f8 25%, #e8eef5 50%, #f0f4f8 75%);
+  border-radius: 4px;
+  background: linear-gradient(90deg, #f2f5f9 25%, #e9eef5 50%, #f2f5f9 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
   @keyframes shimmer {
@@ -666,20 +579,20 @@ const Modal = styled.form`
   overflow: auto;
   scrollbar-width: none;
   background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 24px 70px rgba(11, 31, 60, 0.2);
+  border-radius: 8px;
+  box-shadow: 0 18px 42px rgba(13, 34, 68, 0.16);
   animation: ${fadeIn} 0.24s ease;
 
   &::-webkit-scrollbar {
     display: none;
   }
 `;
-const ModalHeader = styled.div`
+const ModalHeader = styled.div`position:sticky;top:0;z-index:3;background:#fff;
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  border-bottom: 1px solid rgba(13, 34, 68, 0.1);
+  border-bottom: 1px solid #dfe5ec;
   h3 {
     margin: 0;
     color: #0d2244;
@@ -689,10 +602,10 @@ const ModalHeader = styled.div`
     background: none;
     border: 0;
     cursor: pointer;
-    color: #33425e;
+    color: #3b4a63;
     font-size: 18px;
   }
-`;
+& > button{width:30px;height:30px;flex:0 0 30px;display:inline-grid;place-items:center;padding:0;border:1px solid #dfe5ec;border-radius:4px;background:#fff;color:#5d6b80;font-size:.8rem;line-height:1;cursor:pointer;transition:background .15s,color .15s}& > button:hover{background:#f2f5f9;color:#0d2244}`;
 const ModalBody = styled.div`
   padding: 18px 20px;
   display: grid;
@@ -717,12 +630,12 @@ const Field = styled.label`
   textarea {
     width: 100%;
     box-sizing: border-box;
-    border: 1px solid rgba(13, 34, 68, 0.16);
-    border-radius: 7px;
+    border: 1px solid #c9d2dd;
+    border-radius: 4px;
     padding: 0 10px;
     font: inherit;
     font-size: 0.78rem;
-    color: #26395d;
+    color: #2a3a55;
     outline: none;
   }
   input,
@@ -769,9 +682,9 @@ const PartnerCard = styled.div`
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   padding: 12px;
-  border: 1px solid rgba(13, 34, 68, 0.1);
+  border: 1px solid #dfe5ec;
   border-radius: 8px;
-  background: #f9fbff;
+  background: #f6f8fb;
 
   ${FullField} {
     grid-column: 1 / -1;
@@ -795,7 +708,7 @@ const PartnerHeader = styled.div`
     height: 28px;
     padding: 0 9px;
     border: 1px solid rgba(180, 35, 24, 0.22);
-    border-radius: 7px;
+    border-radius: 4px;
     background: #fff;
     color: #b42318;
     font: inherit;
@@ -808,7 +721,7 @@ const AddPartnerBtn = styled.button`
   height: 32px;
   padding: 0 12px;
   border: 1px solid rgba(2, 84, 160, 0.22);
-  border-radius: 7px;
+  border-radius: 4px;
   background: #ffffff;
   color: #0254a0;
   font: inherit;
@@ -832,7 +745,7 @@ const DetailShell = styled.div`
 
   @media (max-width: 768px) {
     gap: 14px;
-    color: #071e49;
+    color: #0d2244;
   }
 `;
 const BackLink = styled(Link)`
@@ -845,7 +758,7 @@ const BackLink = styled(Link)`
   text-decoration: none;
 
   @media (max-width: 768px) {
-    color: #0058d8;
+    color: #0254a0;
     font-size: 0.9rem;
     font-weight: 800;
     width: max-content;
@@ -859,7 +772,7 @@ const Tabs = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  border-bottom: 1px solid rgba(13, 34, 68, 0.1);
+  border-bottom: 1px solid #dfe5ec;
 
   @media (max-width: 768px) {
     display: grid;
@@ -876,7 +789,7 @@ const TabButton = styled.button`
   border-bottom: 2px solid
     ${({ $active }) => ($active ? "#0254a0" : "transparent")};
   background: transparent;
-  color: ${({ $active }) => ($active ? "#0254a0" : "#33425e")};
+  color: ${({ $active }) => ($active ? "#0254a0" : "#3b4a63")};
   font: inherit;
   font-size: 0.78rem;
   font-weight: 700;
@@ -885,9 +798,9 @@ const TabButton = styled.button`
   @media (max-width: 768px) {
     height: 46px;
     padding: 0 3px;
-    color: ${({ $active }) => ($active ? "#0058d8" : "#33425e")};
+    color: ${({ $active }) => ($active ? "#0254a0" : "#3b4a63")};
     border-bottom-width: 2px;
-    border-bottom-color: ${({ $active }) => ($active ? "#0058d8" : "transparent")};
+    border-bottom-color: ${({ $active }) => ($active ? "#0254a0" : "transparent")};
     font-size: 0.62rem;
     font-weight: 800;
     white-space: nowrap;
@@ -895,15 +808,15 @@ const TabButton = styled.button`
 `;
 const Panel = styled.div`
   background: #fff;
-  border: 1px solid rgba(13, 34, 68, 0.07);
-  border-radius: 10px;
-  box-shadow: 0 2px 10px rgba(11, 31, 60, 0.06);
+  border: 1px solid #dfe5ec;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
   padding: 16px;
 
   @media (max-width: 768px) {
-    border: 1px solid rgba(13, 34, 68, 0.1);
-    border-radius: 13px;
-    box-shadow: 0 8px 24px rgba(11, 31, 60, 0.05);
+    border: 1px solid #dfe5ec;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
     padding: 25px 18px 20px;
   }
 `;
@@ -911,6 +824,43 @@ const ProfileGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+
+  @media (min-width: 769px) {
+    ${({ $view }) =>
+      $view
+        ? `
+      gap: 0;
+      overflow: hidden;
+      border: 1px solid #dfe5ec;
+      border-radius: 8px;
+
+      & > div {
+        grid-template-columns: 11rem minmax(0, 1fr);
+        align-items: baseline;
+        gap: 12px;
+        padding: 11px 16px;
+        border-radius: 0;
+        border-bottom: 1px solid #eef1f5;
+        background: #fff;
+      }
+      & > div:nth-child(odd):not(:last-child) {
+        border-right: 1px solid #eef1f5;
+      }
+      & > div:last-child {
+        border-bottom: 0;
+        background: #f6f8fb;
+      }
+      & > div strong {
+        color: #5d6b80;
+        font-size: 0.7rem;
+        letter-spacing: 0.04em;
+      }
+      & > div span {
+        font-size: 0.82rem;
+      }
+    `
+        : ""}
+  }
 
   @media (max-width: 768px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -928,10 +878,10 @@ const InfoItem = styled.div`
   grid-column: ${({ $full }) => ($full ? "1 / -1" : "auto")};
   padding: ${({ $note }) => ($note ? "18px" : "0")};
   border-radius: ${({ $note }) => ($note ? "10px" : "0")};
-  background: ${({ $note }) => ($note ? "#f6fbff" : "transparent")};
+  background: ${({ $note }) => ($note ? "#f2f5f9" : "transparent")};
 
   strong {
-    color: #33425e;
+    color: #3b4a63;
     font-size: 0.68rem;
     font-weight: 600 !important;
     text-transform: uppercase;
@@ -943,20 +893,20 @@ const InfoItem = styled.div`
 
   @media (max-width: 768px) {
     gap: 3px;
-    color: #071e49;
+    color: #0d2244;
     font-size: 0.62rem;
     line-height: 1.52;
     overflow-wrap: anywhere;
 
     strong {
-      color: #33425e;
+      color: #3b4a63;
       font-size: 0.62rem;
       font-weight: 600 !important;
       letter-spacing: 0.02em;
     }
 
     span {
-      color: #071e49;
+      color: #0d2244;
     }
 
     ${({ $note }) =>
@@ -964,114 +914,69 @@ const InfoItem = styled.div`
         ? `
           margin-top: 2px;
           padding: 12px 14px;
-          border-radius: 10px;
-          background: #f6fbff;
+          border-radius: 8px;
+          background: #f2f5f9;
           line-height: 1.6;
         `
         : ""}
   }
 `;
-const OptionGrid = styled.div`
+const GstTypeBar = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
   gap: 8px;
-
-  @media (max-width: 768px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-`;
-const OptionCard = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 54px;
-  padding: 8px 10px;
-  border: 1px solid rgba(13, 34, 68, 0.12);
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #dfe5ec;
   border-radius: 8px;
-  background: #fff;
-  color: #0d2244;
-  text-align: left;
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 800;
-  cursor: pointer;
-  &:hover {
-    border-color: #0254a0;
-    background: #f6fbff;
-  }
-  svg {
-    width: 15px;
-    color: #0254a0;
-    flex: 0 0 auto;
-  }
+  background: #f6f8fb;
 
-  @media (max-width: 768px) {
-    min-height: 64px;
-    padding: 8px;
-    gap: 8px;
-    border-color: rgba(13, 34, 68, 0.1);
-    border-radius: 13px;
-    box-shadow: 0 8px 24px rgba(11, 31, 60, 0.06);
+  & > span {
+    color: #5d6b80;
     font-size: 0.68rem;
-    line-height: 1.25;
-
-    ${({ $active }) =>
-      $active
-        ? `
-          border-color: #0058d8;
-          box-shadow: 0 8px 24px rgba(2, 84, 160, 0.1);
-        `
-        : ""}
-
-    &:last-child:nth-child(odd) {
-      grid-column: 1 / -1;
-    }
-
-    svg {
-      width: 16px;
-      height: 16px;
-      padding: 7px;
-      border-radius: 9px;
-      background: #f1f6fd;
-      box-shadow: inset 0 0 0 1px rgba(2, 84, 160, 0.05);
-      color: #0058d8;
-      flex: 0 0 auto;
-      box-sizing: content-box;
-    }
-
-    span {
-      color: #071e49;
-      font-weight: 800;
-      text-align: left;
-    }
-  }
-`;
-const HighlightOptionCard = styled(OptionCard)`
-  border-color: rgba(180, 83, 9, 0.34);
-  background: #fffbeb;
-  box-shadow: 0 10px 22px rgba(180, 83, 9, 0.08);
-  color: #92400e;
-
-  svg {
-    color: #b45309;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
   }
 
-  &:hover:not(:disabled) {
-    border-color: #b45309;
-    background: #fff7d6;
+  & > div {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
   }
 
-  &:disabled {
-    opacity: 0.68;
-    cursor: not-allowed;
-  }
-`;
-const DesktopTaskTableWrap = styled(TableWrap)`
   @media (max-width: 768px) {
-    display: none;
+    & > div {
+      grid-template-columns: 1fr;
+    }
   }
 `;
+const GstTypeButton = styled.button`
+  display: grid;
+  gap: 2px;
+  padding: 9px 12px;
+  border: 1px solid ${({ $active }) => ($active ? "#0254a0" : "#dfe5ec")};
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: ${({ $active }) => ($active ? "inset 3px 0 0 #0254a0" : "none")};
+  color: #0d2244;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-color: ${({ $active }) => ($active ? "#0254a0" : "#c9d2dd")};
+  }
+
+  strong {
+    color: ${({ $active }) => ($active ? "#0254a0" : "#0d2244")};
+    font-size: 0.78rem;
+  }
+
+  small {
+    color: #6b778a;
+    font-size: 0.68rem;
+  }
+`;
+/* Compliance and Notices: 7 per row on desktop; smaller screens keep the usual layout. */
 const MobileServiceTasks = styled.div`
   display: none;
 
@@ -1085,10 +990,10 @@ const MobileTaskCard = styled.article`
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 10px;
   padding: 10px 12px;
-  border: 1px solid rgba(13, 34, 68, 0.08);
-  border-radius: 12px;
+  border: 1px solid #dfe5ec;
+  border-radius: 8px;
   background: #ffffff;
-  box-shadow: 0 8px 22px rgba(11, 31, 60, 0.06);
+  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
 `;
 const StatusTracker = styled.div`
   grid-column: 1 / -1;
@@ -1104,7 +1009,7 @@ const StatusStep = styled.div`
   gap: 5px;
   min-width: 0;
   color: ${({ $state }) =>
-    $state === "done" || $state === "active" ? "#16a34a" : "#94a3b8"};
+    $state === "done" || $state === "active" ? "#2f7a52" : "#94a3b8"};
 
   &::before {
     content: "";
@@ -1114,7 +1019,7 @@ const StatusStep = styled.div`
     right: 50%;
     height: 2px;
     background: ${({ $state }) =>
-      $state === "done" || $state === "active" ? "#16a34a" : "#d8e0ea"};
+      $state === "done" || $state === "active" ? "#2f7a52" : "#dfe5ec"};
     display: ${({ $first }) => ($first ? "none" : "block")};
   }
 
@@ -1125,7 +1030,7 @@ const StatusStep = styled.div`
     left: 50%;
     right: 0;
     height: 2px;
-    background: ${({ $state }) => ($state === "done" ? "#16a34a" : "#d8e0ea")};
+    background: ${({ $state }) => ($state === "done" ? "#2f7a52" : "#dfe5ec")};
     display: ${({ $last }) => ($last ? "none" : "block")};
   }
 
@@ -1135,16 +1040,16 @@ const StatusStep = styled.div`
     width: 14px;
     height: 14px;
     border: 2px solid currentColor;
-    border-radius: 999px;
+    border-radius: 50%;
     background: ${({ $state }) =>
-      $state === "done" || $state === "active" ? "#16a34a" : "#ffffff"};
+      $state === "done" || $state === "active" ? "#2f7a52" : "#ffffff"};
     box-shadow: 0 0 0 3px #ffffff;
   }
 
   span {
     max-width: 100%;
     color: ${({ $state }) =>
-      $state === "done" || $state === "active" ? "#166534" : "#64748b"};
+      $state === "done" || $state === "active" ? "#166534" : "#5d6b80"};
     font-size: 0.48rem;
     font-weight: 800;
     line-height: 1.1;
@@ -1159,9 +1064,9 @@ const MobileTaskMetric = styled.button`
   align-items: center;
   padding: 8px 0;
   border: 0;
-  border-bottom: 1px solid rgba(13, 34, 68, 0.08);
+  border-bottom: 1px solid #dfe5ec;
   background: transparent;
-  color: #071e49;
+  color: #0d2244;
   text-align: left;
   font: inherit;
 
@@ -1174,14 +1079,14 @@ const MobileTaskMetric = styled.button`
     height: 12px;
     padding: 7px;
     border-radius: 8px;
-    background: #f1f6fd;
-    color: #0058d8;
+    background: #f2f5f9;
+    color: #0254a0;
     box-sizing: content-box;
   }
 
   span {
     display: block;
-    color: #64748b;
+    color: #5d6b80;
     font-size: 0.54rem;
     line-height: 1.2;
   }
@@ -1190,7 +1095,7 @@ const MobileTaskMetric = styled.button`
     display: block;
     min-width: 0;
     margin-top: 2px;
-    color: #071e49;
+    color: #0d2244;
     font-size: 0.6rem;
     line-height: 1.28;
     overflow-wrap: anywhere;
@@ -1218,27 +1123,27 @@ const MobileBillingCard = styled.button`
   gap: 12px;
   align-items: center;
   padding: 14px;
-  border: 1px solid ${({ $active }) => ($active ? "#0058d8" : "rgba(13, 34, 68, 0.1)")};
-  border-radius: 12px;
+  border: 1px solid ${({ $active }) => ($active ? "#0254a0" : "rgba(13, 34, 68, 0.1)")};
+  border-radius: 8px;
   background: #fff;
-  color: #071e49;
+  color: #0d2244;
   text-align: left;
   font: inherit;
-  box-shadow: 0 8px 22px rgba(11, 31, 60, 0.05);
+  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
 
   svg {
     width: 17px;
     height: 17px;
     padding: 12px;
-    border-radius: 10px;
-    background: #f1f6fd;
-    color: #0058d8;
+    border-radius: 8px;
+    background: #f2f5f9;
+    color: #0254a0;
     box-sizing: content-box;
   }
 
   span {
     display: block;
-    color: #071e49;
+    color: #0d2244;
     font-size: 0.72rem;
     font-weight: 800;
     line-height: 1.18;
@@ -1247,14 +1152,9 @@ const MobileBillingCard = styled.button`
   strong {
     display: block;
     margin-top: 6px;
-    color: #071e49;
+    color: #0d2244;
     font-size: 1rem;
     line-height: 1;
-  }
-`;
-const DesktopBillingOptions = styled(OptionGrid)`
-  @media (max-width: 768px) {
-    display: none;
   }
 `;
 const MobileBillingRows = styled.div`
@@ -1269,10 +1169,10 @@ const MobileInvoiceCard = styled.article`
   display: grid;
   gap: 10px;
   padding: 12px;
-  border: 1px solid rgba(13, 34, 68, 0.08);
-  border-radius: 12px;
+  border: 1px solid #dfe5ec;
+  border-radius: 8px;
   background: #fff;
-  box-shadow: 0 8px 22px rgba(11, 31, 60, 0.05);
+  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
 `;
 const MobileInvoiceHead = styled.div`
   display: grid;
@@ -1284,37 +1184,37 @@ const MobileInvoiceHead = styled.div`
     width: 16px;
     height: 16px;
     padding: 11px;
-    border-radius: 10px;
-    background: #f1f6fd;
-    color: #0058d8;
+    border-radius: 8px;
+    background: #f2f5f9;
+    color: #0254a0;
     box-sizing: content-box;
   }
 
   h4 {
     margin: 0 0 3px;
-    color: #071e49;
+    color: #0d2244;
     font-size: 0.78rem;
     line-height: 1.2;
   }
 
   p {
     margin: 0;
-    color: #33425e;
+    color: #3b4a63;
     font-size: 0.62rem;
   }
 `;
 const MobileInvoiceMeta = styled.div`
   display: grid;
   gap: 0;
-  border-top: 1px solid rgba(13, 34, 68, 0.08);
+  border-top: 1px solid #dfe5ec;
 `;
 const MobileInvoiceLine = styled.div`
   display: flex;
   justify-content: space-between;
   gap: 12px;
   padding: 8px 0;
-  border-bottom: 1px solid rgba(13, 34, 68, 0.08);
-  color: #33425e;
+  border-bottom: 1px solid #dfe5ec;
+  color: #3b4a63;
   font-size: 0.66rem;
 
   &:last-child {
@@ -1322,7 +1222,7 @@ const MobileInvoiceLine = styled.div`
   }
 
   strong {
-    color: #071e49;
+    color: #0d2244;
     font-weight: 800;
     text-align: right;
   }
@@ -1335,24 +1235,6 @@ const MobileFullBtn = styled(PrimaryBtn)`
     font-size: 0.78rem;
   }
 `;
-const ServicePanelHeader = styled.div`
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin: 16px 0 10px;
-  h3 {
-    margin: 0 0 4px;
-    color: #0d2244;
-    font-size: 0.9rem;
-  }
-  p {
-    margin: 0;
-    color: #33425e;
-    font-size: 0.76rem;
-  }
-`;
 const TaskTable = styled.table`
   width: 100%;
   min-width: 860px;
@@ -1361,26 +1243,19 @@ const TaskTable = styled.table`
   th,
   td {
     padding: 9px 10px;
-    border-bottom: 1px solid rgba(13, 34, 68, 0.07);
+    border-bottom: 1px solid #dfe5ec;
     text-align: left;
     vertical-align: top;
   }
   th {
-    color: #33425e;
+    color: #3b4a63;
     font-size: 0.64rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    background: #f6fbff;
+    background: #f2f5f9;
   }
   td {
     color: #0d2244;
-  }
-`;
-const TaskRow = styled.tr`
-  cursor: pointer;
-
-  &:hover td {
-    background: #f9fbff;
   }
 `;
 const HistoryBody = styled.div`
@@ -1399,15 +1274,15 @@ const HistoryGrid = styled.div`
 `;
 const HistoryItem = styled.div`
   padding: 9px 10px;
-  border: 1px solid rgba(13, 34, 68, 0.08);
+  border: 1px solid #dfe5ec;
   border-radius: 8px;
-  background: #f9fbff;
+  background: #f6f8fb;
   font-size: 0.76rem;
 
   strong {
     display: block;
     margin-bottom: 3px;
-    color: #33425e;
+    color: #3b4a63;
     font-size: 0.64rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -1418,7 +1293,7 @@ const EmptyState = styled.div`
   border: 1px dashed rgba(13, 34, 68, 0.18);
   border-radius: 8px;
   text-align: center;
-  color: #33425e;
+  color: #3b4a63;
   font-size: 0.78rem;
 `;
 const Hint = styled.p`
@@ -1453,8 +1328,8 @@ const CompactCheck = styled.label`
   min-height: 34px;
   padding: 7px 9px;
   border: 1px solid ${({ $checked }) => ($checked ? "rgba(2,84,160,.32)" : "rgba(13,34,68,.1)")};
-  border-radius: 7px;
-  background: ${({ $checked }) => ($checked ? "#f6fbff" : "#fff")};
+  border-radius: 4px;
+  background: ${({ $checked }) => ($checked ? "#f2f5f9" : "#fff")};
   color: #0d2244;
   font-size: 0.74rem;
   font-weight: 700;
@@ -1495,13 +1370,13 @@ const IconAction = styled.button`
   align-items: center;
   justify-content: center;
   border: 1px solid rgba(180, 35, 24, 0.22);
-  border-radius: 7px;
+  border-radius: 4px;
   background: #fff;
   color: #b42318;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: #fef2f2;
+    background: #fbeeee;
     border-color: rgba(180, 35, 24, 0.42);
   }
 
@@ -1549,7 +1424,20 @@ const complianceOptions = [
   { label: "PF & ESI Return", icon: faClipboardCheck },
   { label: "PT Return", icon: faClipboardCheck },
   { label: "ROC Annual Filing", icon: faBuildingColumns },
+  { label: "MCA Filing", icon: faBuildingColumns, companyOnly: true },
 ];
+
+/* Clicking "GST Return" opens these return types. The first is the regular
+   monthly/quarterly return, kept as "GST Return" so existing tasks still match. */
+const gstReturnTypes = [
+  { label: "GST Return", title: "Regular Return", hint: "Monthly / quarterly" },
+  { label: "GSTR-9 Filing", title: "GSTR-9 Filing", hint: "Annual return" },
+  { label: "GSTR-9C Filing", title: "GSTR-9C Filing", hint: "Reconciliation statement" },
+];
+const gstReturnServices = gstReturnTypes.map((item) => item.label);
+const isCompanyClient = (client) => client?.clientType === "Company";
+const complianceOptionsFor = (client) =>
+  complianceOptions.filter((item) => !item.companyOnly || isCompanyClient(client));
 
 const noticeOptions = [
   { label: "GST Notice", icon: faBell },
@@ -1584,7 +1472,14 @@ const initialInvoiceForm = {
 };
 
 const invoiceServiceOptions = [
-  ...complianceOptions.map((item) => ({ service: item.label, taskType: "Compliance", icon: item.icon })),
+  ...complianceOptions.flatMap((item) => [
+    { service: item.label, taskType: "Compliance", icon: item.icon, companyOnly: item.companyOnly },
+    ...(item.label === "GST Return"
+      ? gstReturnTypes
+          .filter((type) => type.label !== "GST Return")
+          .map((type) => ({ service: type.label, taskType: "Compliance", icon: item.icon }))
+      : []),
+  ]),
   ...noticeOptions.map((item) => ({ service: item.label, taskType: "Notice", icon: item.icon })),
 ];
 
@@ -1605,6 +1500,964 @@ const ROLE_LEVELS = {
   ADMIN: 3,
   SUPER_ADMIN: 4,
 };
+
+
+/* ---------- Desktop client list (redesigned) ---------- */
+const ListToolbar = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+`;
+const SearchField = styled.label`
+  flex: 1 1 340px;
+  max-width: 420px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 1px solid #d5dde7;
+  border-radius: 4px;
+  background: #fff;
+  color: #7b8799;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &:focus-within {
+    border-color: #0254a0;
+    box-shadow: 0 0 0 3px rgba(2, 84, 160, 0.12);
+  }
+  svg {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+  }
+  input {
+    min-width: 0;
+    flex: 1;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #0d2244;
+    font: inherit;
+    font-size: 0.82rem;
+  }
+  input::placeholder {
+    color: #8a96a8;
+  }
+  .clear {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #eef2f6;
+    color: #5d6b80;
+    cursor: pointer;
+  }
+  .clear:hover {
+    background: #dde5ef;
+    color: #0d2244;
+  }
+  .clear svg {
+    width: 11px;
+    height: 11px;
+  }
+`;
+const StatusTabs = styled.div`
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid #d5dde7;
+  border-radius: 4px;
+  background: #f2f5f9;
+`;
+const StatusTab = styled.button`
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 4px;
+  background: ${({ $active }) => ($active ? "#fff" : "transparent")};
+  color: ${({ $active }) => ($active ? "#0254a0" : "#5d6b80")};
+  box-shadow: ${({ $active }) => ($active ? "0 1px 3px rgba(13, 34, 68, 0.12)" : "none")};
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+
+  &:hover {
+    color: #0254a0;
+  }
+`;
+const ResultCount = styled.span`
+  margin-left: auto;
+  color: #5d6b80;
+  font-size: 0.78rem;
+
+  b {
+    color: #0d2244;
+  }
+`;
+const ClientTableCard = styled.div`
+  overflow-x: auto;
+  border: 1px solid #dfe5ec;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(13, 34, 68, 0.05);
+`;
+const ClientTable = styled.table`
+  width: 100%;
+  min-width: 980px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.8rem;
+
+  th {
+    padding: 12px 18px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e5eaf0;
+    color: #5d6b80;
+    font-size: 0.7rem;
+    font-weight: 600 !important;
+    letter-spacing: 0.04em !important;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  th.num,
+  td.num {
+    text-align: right;
+  }
+  td {
+    padding: 14px 18px;
+    border-bottom: 1px solid #eef2f6;
+    color: #2a3a55;
+    vertical-align: middle;
+  }
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  ${Badge} {
+    padding: 4px 10px;
+    font-size: 0.7rem;
+  }
+`;
+const GroupRow = styled.tr`
+  td {
+    padding: 10px 18px !important;
+    background: #f4f7fb;
+    border-bottom: 1px solid #e5eaf0 !important;
+    color: #0d2244;
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    margin-left: 8px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: #dde7f3;
+    color: #0254a0;
+    font-size: 0.68rem;
+    letter-spacing: 0;
+  }
+`;
+const ClientRow = styled.tr`
+  cursor: pointer;
+  transition: background 0.12s;
+
+  td:first-child {
+    box-shadow: inset 3px 0 0 transparent;
+    transition: box-shadow 0.12s;
+  }
+  .go {
+    color: #b6c2d1;
+    transition: color 0.12s, transform 0.12s;
+  }
+  &:hover td {
+    background: #f7faff;
+  }
+  &:hover td:first-child {
+    box-shadow: inset 3px 0 0 #0254a0;
+  }
+  &:hover .go {
+    color: #0254a0;
+    transform: translateX(3px);
+  }
+  &:focus-visible {
+    outline: 2px solid #0254a0;
+    outline-offset: -2px;
+  }
+`;
+const ClientIdentity = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+`;
+const ClientAvatar = styled.span`
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: ${({ $tone }) => $tone.bg};
+  color: ${({ $tone }) => $tone.fg};
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+`;
+const ClientText = styled.div`
+  min-width: 0;
+
+  strong {
+    display: block;
+    max-width: 300px;
+    overflow: hidden;
+    color: #0d2244;
+    font-size: 0.84rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  small {
+    display: block;
+    margin-top: 3px;
+    max-width: 300px;
+    overflow: hidden;
+    color: #6b778a;
+    font-size: 0.72rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+`;
+const ContactLines = styled.div`
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+
+  span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 230px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  span em {
+    overflow: hidden;
+    font-style: normal;
+    text-overflow: ellipsis;
+  }
+  span.mail {
+    color: #0254a0;
+  }
+  svg {
+    width: 11px;
+    height: 11px;
+    flex: 0 0 auto;
+    color: #8a96a8;
+  }
+`;
+const GstText = styled.span`
+  color: ${({ $empty }) => ($empty ? "#a3aebd" : "#2a3a55")};
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  letter-spacing: 0.02em;
+`;
+const InvoiceCounts = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+
+  .raised {
+    color: #0d2244;
+  }
+  .raised small {
+    margin-left: 4px;
+    color: #6b778a;
+    font-size: 0.7rem;
+  }
+  .pending {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #fff4e5;
+    color: #b45309;
+    font-size: 0.7rem;
+  }
+`;
+const AmountText = styled.span`
+  color: ${({ $pending }) => ($pending ? "#c2410c" : "#8a96a8")};
+  font-size: ${({ $pending }) => ($pending ? "0.86rem" : "0.8rem")};
+  white-space: nowrap;
+`;
+const avatarTones = [
+  { bg: "#e8f0fb", fg: "#0254a0" },
+  { bg: "#e9f5ee", fg: "#2f7a52" },
+  { bg: "#fff1e6", fg: "#c2410c" },
+  { bg: "#f1ecfb", fg: "#6d28d9" },
+  { bg: "#e6f4f7", fg: "#0e7490" },
+];
+const avatarTone = (client) => {
+  const key = String(client.companyName || client.name || "");
+  let hash = 0;
+  for (let i = 0; i < key.length; i += 1) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  return avatarTones[hash % avatarTones.length];
+};
+
+/* ---------- Client profile: Services & Billing (redesigned) ---------- */
+const TabSection = styled.section`
+  & + & {
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid #eef2f6;
+  }
+`;
+const SectionHead = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .icon {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+    background: ${({ $tone }) => ($tone === "notice" ? "#fff1e6" : "#e8f0fb")};
+    color: ${({ $tone }) => ($tone === "notice" ? "#c2410c" : "#0254a0")};
+  }
+  .icon svg {
+    width: 15px;
+    height: 15px;
+  }
+  h3 {
+    margin: 0;
+    color: #0d2244;
+    font-size: 0.98rem;
+  }
+  p {
+    margin: 3px 0 0;
+    color: #6b778a;
+    font-size: 0.78rem;
+  }
+  .meta {
+    color: #6b778a;
+    font-size: 0.76rem;
+  }
+  .meta b {
+    color: #0d2244;
+  }
+`;
+const ReminderCallout = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  border: 1px solid #f6d9b5;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #fff8ef 0%, #fffdf9 100%);
+
+  .icon {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+    background: #ffedd5;
+    color: #c2410c;
+  }
+  .icon svg {
+    width: 17px;
+    height: 17px;
+  }
+  .text {
+    flex: 1 1 280px;
+    min-width: 0;
+  }
+  h4 {
+    margin: 0;
+    color: #7c2d12;
+    font-size: 0.9rem;
+  }
+  p {
+    margin: 4px 0 0;
+    color: #9a5b16;
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+  button {
+    height: 38px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 4px;
+    background: #c2410c;
+    color: #fff;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button:hover:not(:disabled) {
+    background: #9a3412;
+  }
+  button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+`;
+const ServiceTileGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+
+  @media (max-width: 768px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+`;
+const ServiceTile = styled.button`
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 64px;
+  padding: 11px 12px;
+  border: 1px solid ${({ $active }) => ($active ? "#0254a0" : "#e1e7ef")};
+  border-radius: 8px;
+  background: ${({ $active }) => ($active ? "#f2f7fd" : "#fff")};
+  box-shadow: ${({ $active }) => ($active ? "0 0 0 3px rgba(2, 84, 160, 0.1)" : "0 1px 2px rgba(13, 34, 68, 0.04)")};
+  color: #0d2244;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s;
+
+  &:hover {
+    border-color: ${({ $active }) => ($active ? "#0254a0" : "#b9c8da")};
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(13, 34, 68, 0.08);
+  }
+  .icon {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+    background: ${({ $active, $tone }) =>
+      $active ? ($tone === "notice" ? "#c2410c" : "#0254a0") : $tone === "notice" ? "#fff1e6" : "#e8f0fb"};
+    color: ${({ $active, $tone }) => ($active ? "#fff" : $tone === "notice" ? "#c2410c" : "#0254a0")};
+    transition: background 0.15s, color 0.15s;
+  }
+  .icon svg {
+    width: 15px;
+    height: 15px;
+  }
+  .text {
+    min-width: 0;
+  }
+  .name {
+    display: block;
+    color: ${({ $active }) => ($active ? "#0254a0" : "#0d2244")};
+    font-size: 0.82rem;
+    line-height: 1.25;
+  }
+  .count {
+    display: block;
+    margin-top: 3px;
+    color: ${({ $busy }) => ($busy ? "#2f7a52" : "#8a96a8")};
+    font-size: 0.7rem;
+  }
+
+  @media (max-width: 768px) {
+    min-height: 60px;
+    padding: 9px;
+    gap: 9px;
+    .name {
+      font-size: 0.7rem;
+    }
+    .icon {
+      width: 32px;
+      height: 32px;
+      flex-basis: 32px;
+    }
+    &:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+`;
+const ServiceDetailCard = styled.div`
+  margin-top: 14px;
+  overflow: hidden;
+  border: 1px solid #e1e7ef;
+  border-radius: 8px;
+  background: #fff;
+
+  .detail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 18px;
+    border-bottom: 1px solid #eef2f6;
+    background: #f8fafc;
+  }
+  .detail-head h4 {
+    margin: 0;
+    color: #0d2244;
+    font-size: 0.9rem;
+  }
+  .detail-head p {
+    margin: 3px 0 0;
+    color: #6b778a;
+    font-size: 0.74rem;
+  }
+  .detail-body {
+    padding: 0;
+  }
+  .detail-empty {
+    padding: 30px 18px;
+    text-align: center;
+    color: #6b778a;
+    font-size: 0.8rem;
+  }
+  .detail-empty b {
+    display: block;
+    margin-bottom: 4px;
+    color: #0d2244;
+    font-size: 0.86rem;
+  }
+
+  @media (max-width: 768px) {
+    .detail-body {
+      padding: 12px;
+    }
+  }
+`;
+const AddTaskBtn = styled.button`
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 4px;
+  background: #0254a0;
+  color: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    background: #024987;
+  }
+`;
+const ModernTableWrap = styled.div`
+  overflow-x: auto;
+
+  @media (max-width: 768px) {
+    display: none;
+  }
+`;
+const ModernTable = styled.table`
+  width: 100%;
+  min-width: ${({ $min }) => $min || "900px"};
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.78rem;
+
+  th {
+    padding: 11px 16px;
+    border-bottom: 1px solid #eef2f6;
+    background: #fff;
+    color: #6b778a;
+    font-size: 0.68rem;
+    font-weight: 600 !important;
+    letter-spacing: 0.05em !important;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  td {
+    padding: 13px 16px;
+    border-bottom: 1px solid #f1f4f8;
+    color: #2a3a55;
+    vertical-align: middle;
+  }
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  tbody tr {
+    transition: background 0.12s;
+  }
+  tbody tr:hover td {
+    background: #f8fbff;
+  }
+  tr.clickable {
+    cursor: pointer;
+  }
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .muted {
+    color: #a3aebd;
+  }
+  .strong {
+    color: #0d2244;
+  }
+  .sub {
+    display: block;
+    margin-top: 3px;
+    max-width: 320px;
+    overflow: hidden;
+    color: #6b778a;
+    font-size: 0.72rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .comment {
+    display: -webkit-box;
+    max-width: 240px;
+    overflow: hidden;
+    color: #5d6b80;
+    font-size: 0.74rem;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  ${Badge} {
+    padding: 4px 10px;
+    font-size: 0.7rem;
+  }
+`;
+const DateCell = styled.span`
+  white-space: nowrap;
+  color: ${({ $overdue }) => ($overdue ? "#b42318" : "#2a3a55")};
+
+  small {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #fbeeee;
+    color: #b42318;
+    font-size: 0.64rem;
+  }
+`;
+const Assignee = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+
+  i {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #e8f0fb;
+    color: #0254a0;
+    font-size: 0.64rem;
+    font-style: normal;
+  }
+`;
+const PriorityPill = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: ${({ $level }) => ({ High: "#b42318", Medium: "#b45309", Low: "#2f7a52" })[$level] || "#6b778a"};
+  font-size: 0.74rem;
+
+  &::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+`;
+const BillingStatGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (max-width: 768px) {
+    display: none;
+  }
+`;
+const BillingStatCard = styled.button`
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: center;
+  padding: 15px 16px;
+  overflow: hidden;
+  border: 1px solid ${({ $active, $tone }) => ($active ? $tone.fg : "#e1e7ef")};
+  border-radius: 8px;
+  background: ${({ $active, $tone }) => ($active ? $tone.soft : "#fff")};
+  box-shadow: ${({ $active }) => ($active ? "0 4px 14px rgba(13, 34, 68, 0.08)" : "0 1px 2px rgba(13, 34, 68, 0.04)")};
+  color: #0d2244;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s, background 0.15s;
+
+  &:hover {
+    transform: translateY(-1px);
+    border-color: ${({ $tone }) => $tone.fg};
+  }
+  .icon {
+    grid-row: span 2;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+    background: ${({ $tone }) => $tone.bg};
+    color: ${({ $tone }) => $tone.fg};
+  }
+  .icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  .label {
+    color: #5d6b80;
+    font-size: 0.76rem;
+  }
+  .value {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+  .value strong {
+    color: #0d2244;
+    font-size: 1.35rem;
+    line-height: 1.1;
+  }
+  .value small {
+    overflow: hidden;
+    color: ${({ $tone }) => $tone.fg};
+    font-size: 0.74rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+`;
+const BillingTableCard = styled.div`
+  overflow: hidden;
+  border: 1px solid #e1e7ef;
+  border-radius: 8px;
+  background: #fff;
+
+  @media (max-width: 768px) {
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+`;
+const InvoiceChip = styled.span`
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #f2f5f9;
+  color: #0d2244;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  white-space: nowrap;
+`;
+const BillingStatusPill = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: ${({ $status }) => ({ PAID: "#e9f5ee", PAYMENT_PENDING: "#fff4e5", INVOICE_RAISED: "#e8f0fb" })[$status] || "#f2f5f9"};
+  color: ${({ $status }) => ({ PAID: "#2f7a52", PAYMENT_PENDING: "#b45309", INVOICE_RAISED: "#0254a0" })[$status] || "#5d6b80"};
+  font-size: 0.7rem;
+  white-space: nowrap;
+
+  &::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+`;
+const RowActions = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+
+  button {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 4px;
+    font: inherit;
+    font-size: 0.74rem;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .primary {
+    border: 0;
+    background: #0254a0;
+    color: #fff;
+  }
+  .primary:hover:not(:disabled) {
+    background: #024987;
+  }
+  .ghost {
+    border: 1px solid #d5dde7;
+    background: #fff;
+    color: #0d2244;
+  }
+  .ghost:hover:not(:disabled) {
+    border-color: #0254a0;
+    color: #0254a0;
+  }
+  .danger {
+    width: 32px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid #f1c4bf;
+    background: #fff;
+    color: #b42318;
+  }
+  .danger:hover:not(:disabled) {
+    background: #b42318;
+    border-color: #b42318;
+    color: #fff;
+  }
+  button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+`;
+const billingTones = {
+  INVOICE_TO_BE_RAISED: { fg: "#0254a0", bg: "#e8f0fb", soft: "#f5f9fe" },
+  INVOICE_RAISED: { fg: "#6d28d9", bg: "#f1ecfb", soft: "#faf7fe" },
+  PAYMENT_PENDING: { fg: "#c2410c", bg: "#fff1e6", soft: "#fffaf5" },
+  PAID: { fg: "#2f7a52", bg: "#e9f5ee", soft: "#f6fbf8" },
+};
+const niceDate = (value) => {
+  if (!value) return "";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime())
+    ? String(value).slice(0, 10)
+    : d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+};
+const personInitials = (name) =>
+  String(name || "?")
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+const isTaskOverdue = (task) =>
+  Boolean(task.dueDate) &&
+  !/^completed$/i.test(String(task.workStatus || "")) &&
+  new Date(task.dueDate).setHours(23, 59, 59, 999) < Date.now();
+
+const StatusSwitch = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 9px 3px 3px;
+  border: 1px solid ${({ $on }) => ($on ? "#b7dcc5" : "#f1c4bf")};
+  border-radius: 999px;
+  background: ${({ $on }) => ($on ? "#edf6f0" : "#fbeeee")};
+  color: ${({ $on }) => ($on ? "#2f7a52" : "#b42318")};
+  font: inherit;
+  font-size: 0.68rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+
+  .track {
+    position: relative;
+    width: 26px;
+    height: 15px;
+    border-radius: 999px;
+    background: ${({ $on }) => ($on ? "#2f7a52" : "#b42318")};
+    transition: background 0.15s;
+  }
+  .track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: ${({ $on }) => ($on ? "13px" : "2px")};
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: left 0.15s;
+  }
+  &:hover:not(:disabled) {
+    border-color: ${({ $on }) => ($on ? "#2f7a52" : "#b42318")};
+  }
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+`;
+
+// One-click Active / Inactive switch.
+function ClientStatusSwitch({ client, saving, onToggle }) {
+  const on = client.status === "Active";
+  const next = on ? "Inactive" : "Active";
+  return (
+    <StatusSwitch
+      type="button"
+      role="switch"
+      aria-checked={on}
+      $on={on}
+      disabled={saving}
+      title={`Click to mark as ${next}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle(client, next);
+      }}
+      onKeyDown={(e) => e.stopPropagation()}
+    >
+      <span className="track" />
+      {client.status || "Inactive"}
+    </StatusSwitch>
+  );
+}
 
 const canAssignTaskTo = (actor, target) => {
   if (!actor || !target) return false;
@@ -1666,7 +2519,6 @@ const clientInitials = (client) =>
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join("") || "C";
-const avatarColors = ["#0d2244", "#0058d8", "#f97316", "#087443", "#7c3aed"];
 const normalizeText = (value) => String(value || "").trim().toLowerCase();
 const normalizeServiceKey = (value) => normalizeText(value).replace(/[^a-z0-9]/g, "");
 const taskStatusSteps = [
@@ -1803,6 +2655,7 @@ function ClientDetail({ canEditClient }) {
   const { admin } = useAuth();
   const { id } = useParams();
   const [client, setClient] = useState(null);
+  const [statusSaving, setStatusSaving] = useState(false);
   const [clientTasks, setClientTasks] = useState([]);
   const [billingItems, setBillingItems] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -2151,6 +3004,25 @@ function ClientDetail({ canEditClient }) {
     }),
     {},
   );
+  const sumOf = (rows, pick) => rows.reduce((sum, row) => sum + Number(pick(row) || 0), 0);
+  const billingAmounts = {
+    INVOICE_TO_BE_RAISED: billingCounts.INVOICE_TO_BE_RAISED ? "ready to bill" : "",
+    INVOICE_RAISED: (() => {
+      const total = sumOf(billingItems.filter((item) => item.invoiceRaisedAt), (item) => item.amount);
+      return total ? `${formatCurrency(total)} billed` : "";
+    })(),
+    PAYMENT_PENDING: (() => {
+      const due = sumOf(
+        billingItems.filter((item) => item.status === "PAYMENT_PENDING"),
+        (item) => Math.max(Number(item.amount || 0) - Number(item.paidAmount || 0), 0),
+      );
+      return due ? `${formatCurrency(due)} due` : "";
+    })(),
+    PAID: (() => {
+      const received = sumOf(billingItems.flatMap((item) => item.payments || []), (payment) => payment.amount);
+      return received ? `${formatCurrency(received)} received` : "";
+    })(),
+  };
   const selectedBillingItems = billingItems.filter((item) =>
     selectedBillingStatus === "PAID"
       ? Number(item.paidAmount || 0) > 0
@@ -2177,6 +3049,148 @@ function ClientDetail({ canEditClient }) {
     )
     .sort((a, b) => new Date(b.paidAt || 0) - new Date(a.paidAt || 0));
   const visibleBillingRows = showingPaymentHistory ? paymentHistoryRows : selectedBillingItems;
+  const taskCountLabel = (count) => (count ? `${count} ${count === 1 ? "task" : "tasks"}` : "No tasks yet");
+
+  // Task list for one selected service (compliance or notice): mobile cards + desktop table.
+  const renderServiceTasks = (service, rows, kind) => (
+    <ServiceDetailCard>
+      <div className="detail-head">
+        <div>
+          <h4>{service}</h4>
+          <p>
+            {rows.length
+              ? `${rows.length} ${rows.length === 1 ? "task" : "tasks"} · click a row to see its history`
+              : `No ${kind === "Notice" ? "notice " : ""}tasks assigned yet`}
+          </p>
+        </div>
+        <AddTaskBtn type="button" onClick={() => openTaskForm(service, kind === "Notice" ? "Notice" : undefined)}>
+          + Assign Task
+        </AddTaskBtn>
+      </div>
+      {rows.length === 0 ? (
+        <div className="detail-empty">
+          <b>Nothing to track yet</b>
+          Assign a task for {service} to start tracking it here.
+        </div>
+      ) : (
+        <div className="detail-body">
+          <MobileServiceTasks>
+            {rows.map((task) => (
+              <MobileTaskCard key={`mobile-${task.id}`}>
+                <TaskStatusTracker status={task.workStatus} />
+                {taskMetricRows(task).map((row) => (
+                  <MobileTaskMetric
+                    key={`${task.id}-${row.label}`}
+                    type="button"
+                    onClick={(event) => {
+                      if (row.reassign) {
+                        event.stopPropagation();
+                        openReassignTask(task);
+                      } else {
+                        setSelectedTaskHistory(task);
+                      }
+                    }}
+                  >
+                    <FontAwesomeIcon icon={row.icon} />
+                    <div>
+                      <span>{row.label}</span>
+                      {row.badge ? <Badge $status={row.value}>{row.value}</Badge> : <strong>{row.value}</strong>}
+                    </div>
+                  </MobileTaskMetric>
+                ))}
+              </MobileTaskCard>
+            ))}
+          </MobileServiceTasks>
+          <ModernTableWrap>
+            <ModernTable>
+              <thead>
+                <tr>
+                  <th>Task</th>
+                  <th>Assigned</th>
+                  <th>Due</th>
+                  <th>Assigned to</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>Last comment</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((task) => {
+                  const lastComment = task.comments?.length ? task.comments[task.comments.length - 1] : null;
+                  const overdue = isTaskOverdue(task);
+                  const assignee = task.assignedTo?.name || task.assignedTo?.email || "";
+                  return (
+                    <tr key={task.id} className="clickable" onClick={() => setSelectedTaskHistory(task)} title="View task history">
+                      <td>
+                        <span className="strong">{task.service}</span>
+                        {task.description && task.description !== "-" && task.description !== task.service && (
+                          <span className="sub" title={task.description}>{task.description}</span>
+                        )}
+                      </td>
+                      <td>
+                        <DateCell>{niceDate(task.createdAt) || <span className="muted">—</span>}</DateCell>
+                      </td>
+                      <td>
+                        {task.dueDate ? (
+                          <DateCell $overdue={overdue}>
+                            {niceDate(task.dueDate)}
+                            {overdue && <small>Overdue</small>}
+                          </DateCell>
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </td>
+                      <td>
+                        {task.needsReassignment ? (
+                          <RowActions style={{ justifyContent: "flex-start" }}>
+                            <button
+                              type="button"
+                              className="ghost"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                openReassignTask(task);
+                              }}
+                            >
+                              Reassign
+                            </button>
+                          </RowActions>
+                        ) : assignee ? (
+                          <Assignee>
+                            <i>{personInitials(assignee)}</i>
+                            {assignee}
+                          </Assignee>
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </td>
+                      <td>
+                        {task.workPreference && task.workPreference !== "-" ? (
+                          <PriorityPill $level={task.workPreference}>{task.workPreference}</PriorityPill>
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </td>
+                      <td>
+                        <Badge $status={task.workStatus}>{task.workStatus}</Badge>
+                      </td>
+                      <td>
+                        {lastComment?.text ? (
+                          <span className="comment" title={lastComment.text}>{lastComment.text}</span>
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </ModernTable>
+          </ModernTableWrap>
+        </div>
+      )}
+    </ServiceDetailCard>
+  );
+
   const createMonthlyDataReminder = async () => {
     setSavingTask(true);
     const res = await api.post(`/tasks/clients/${id}/monthly-data-reminder`, {});
@@ -2213,6 +3227,23 @@ function ClientDetail({ canEditClient }) {
         })),
       ]
     : [];
+
+  // Profile-only Active / Inactive switch; saves just the status.
+  const toggleClientStatus = async (target, nextStatus) => {
+    const previous = target.status;
+    setStatusSaving(true);
+    setClient((prev) => (prev ? { ...prev, status: nextStatus } : prev));
+    setForm((prev) => ({ ...prev, status: nextStatus }));
+    const res = await api.patch(`/clients/${target.id}/status`, { status: nextStatus });
+    setStatusSaving(false);
+    if (!res?.success) {
+      setClient((prev) => (prev ? { ...prev, status: previous } : prev));
+      setForm((prev) => ({ ...prev, status: previous }));
+      toast.error(res?.message || "Unable to update client status");
+      return;
+    }
+    toast.success(`${uppercaseCompany(target.companyName) || target.name} marked as ${nextStatus}`);
+  };
 
   if (loading) {
     return (
@@ -2255,7 +3286,11 @@ function ClientDetail({ canEditClient }) {
             {client.name || "-"} {clientPhone(client) ? ` | ${clientPhone(client)}` : ""}
           </p>
         </div>
-        <Badge $status={client.status}>{client.status}</Badge>
+        {canEditClient ? (
+          <ClientStatusSwitch client={client} saving={statusSaving} onToggle={toggleClientStatus} />
+        ) : (
+          <Badge $status={client.status}>{client.status}</Badge>
+        )}
       </PageHeader>
 
       <Tabs>
@@ -2402,7 +3437,7 @@ function ClientDetail({ canEditClient }) {
                       setForm({ ...form, status: e.target.value })
                     }
                   >
-                    {["Active", "Inactive", "Prospect", "Closed"].map(
+                    {["Active", "Inactive"].map(
                       (item) => (
                         <option key={item}>{item}</option>
                       ),
@@ -2462,7 +3497,7 @@ function ClientDetail({ canEditClient }) {
             </form>
           ) : (
             <>
-              <ProfileGrid>
+              <ProfileGrid $view>
                 {[
                   ["Name", client.name],
                   ["Company", uppercaseCompany(client.companyName)],
@@ -2528,334 +3563,130 @@ function ClientDetail({ canEditClient }) {
       {activeTab === "services" && (
         <Panel>
           {showMonthlyDataReminderOption && (
-            <>
-              <ServicePanelHeader>
-                <div>
-                  <h3>Monthly Return Reminder</h3>
+            <TabSection>
+              <ReminderCallout>
+                <span className="icon">
+                  <FontAwesomeIcon icon={faEnvelope} />
+                </span>
+                <div className="text">
+                  <h4>Monthly Return Reminder</h4>
                   <p>
                     Create a repeating 1st-of-month reminder to email the client for bank statement,
-                    sales data, and expenses data.
+                    sales data and expenses data.
                   </p>
                 </div>
-              </ServicePanelHeader>
-              <OptionGrid>
-                <HighlightOptionCard
-                  disabled={savingTask}
-                  type="button"
-                  onClick={createMonthlyDataReminder}
-                >
-                  <FontAwesomeIcon icon={faEnvelope} />
-                  <span>Request Bank Statement, Sales Data & Expenses</span>
-                </HighlightOptionCard>
-              </OptionGrid>
-            </>
+                <button type="button" disabled={savingTask} onClick={createMonthlyDataReminder}>
+                  Request Bank Statement, Sales Data &amp; Expenses
+                </button>
+              </ReminderCallout>
+            </TabSection>
           )}
-          <ServicePanelHeader>
-            <div>
-              <h3>Compliance</h3>
-            </div>
-          </ServicePanelHeader>
-          <OptionGrid>
-            {complianceOptions.map((item) => (
-              <OptionCard
-                key={item.label}
-                $active={selectedComplianceService === item.label}
-                type="button"
-                onClick={() => setSelectedComplianceService(item.label)}
-              >
-                <FontAwesomeIcon icon={item.icon} />
-                <span>{item.label}</span>
-              </OptionCard>
-            ))}
-          </OptionGrid>
-          {selectedComplianceService && (
-            <>
-              <ServicePanelHeader>
+
+          <TabSection>
+            <SectionHead>
+              <div className="title">
+                <span className="icon">
+                  <FontAwesomeIcon icon={faClipboardCheck} />
+                </span>
                 <div>
-                  <h3>{selectedComplianceService}</h3>
-                  <p>
-                    Assigned task rows for this client service, including due
-                    date, employee and current status.
-                  </p>
+                  <h3>Compliance</h3>
+                  <p>Pick a service to see its tasks or assign a new one.</p>
                 </div>
-                <PrimaryBtn
-                  type="button"
-                  onClick={() => openTaskForm(selectedComplianceService)}
-                >
-                  + Assign Task
-                </PrimaryBtn>
-              </ServicePanelHeader>
-              {selectedServiceTasks.length === 0 ? (
-                <EmptyState>
-                  No task is assigned for {selectedComplianceService}. Assign
-                  the task to start tracking this service.
-                  <div style={{ marginTop: 10 }}>
-                    <PrimaryBtn
-                      type="button"
-                      onClick={() => openTaskForm(selectedComplianceService)}
-                    >
-                      Assign Task
-                    </PrimaryBtn>
-                  </div>
-                </EmptyState>
-              ) : (
-                <>
-                <MobileServiceTasks>
-                  {selectedServiceTasks.map((task) => (
-                    <MobileTaskCard key={`mobile-${task.id}`}>
-                      <TaskStatusTracker status={task.workStatus} />
-                      {taskMetricRows(task).map((row) => (
-                        <MobileTaskMetric
-                          key={`${task.id}-${row.label}`}
-                          type="button"
-                          onClick={(event) => {
-                            if (row.reassign) {
-                              event.stopPropagation();
-                              openReassignTask(task);
-                            } else {
-                              setSelectedTaskHistory(task);
-                            }
-                          }}
-                        >
-                          <FontAwesomeIcon icon={row.icon} />
-                          <div>
-                            <span>{row.label}</span>
-                            {row.badge ? (
-                              <Badge $status={row.value}>{row.value}</Badge>
-                            ) : (
-                              <strong>{row.value}</strong>
-                            )}
-                          </div>
-                        </MobileTaskMetric>
-                      ))}
-                    </MobileTaskCard>
-                  ))}
-                </MobileServiceTasks>
-                <DesktopTaskTableWrap>
-                  <TaskTable>
-                    <thead>
-                      <tr>
-                        <th>Service</th>
-                        <th>Assigned Date</th>
-                        <th>Due Date</th>
-                        <th>Assigned To</th>
-                        <th>Status</th>
-                        <th>Preference</th>
-                        <th>Description</th>
-                        <th>Last Comment</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {selectedServiceTasks.map((task) => {
-                        const lastComment = task.comments?.length
-                          ? task.comments[task.comments.length - 1]
-                          : null;
-                        return (
-                          <TaskRow
-                            key={task.id}
-                            onClick={() => setSelectedTaskHistory(task)}
-                            title="View task history"
-                          >
-                            <td style={{ fontWeight: 700 }}>{task.service}</td>
-                            <td>
-                              {task.createdAt
-                                ? String(task.createdAt).slice(0, 10)
-                                : "-"}
-                            </td>
-                            <td>
-                              {task.dueDate
-                                ? String(task.dueDate).slice(0, 10)
-                                : "-"}
-                            </td>
-                            <td>
-                              {task.needsReassignment ? (
-                                <SecondaryBtn
-                                  type="button"
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    openReassignTask(task);
-                                  }}
-                                >
-                                  Reassign
-                                </SecondaryBtn>
-                              ) : (
-                                task.assignedTo?.name ||
-                                  task.assignedTo?.email ||
-                                  "-"
-                              )}
-                            </td>
-                            <td>
-                              <Badge $status={task.workStatus}>
-                                {task.workStatus}
-                              </Badge>
-                            </td>
-                            <td>{task.workPreference || "-"}</td>
-                            <td>{task.description || "-"}</td>
-                            <td>{lastComment?.text || "-"}</td>
-                          </TaskRow>
-                        );
-                      })}
-                    </tbody>
-                  </TaskTable>
-                </DesktopTaskTableWrap>
-                </>
-              )}
-            </>
-          )}
-          <ServicePanelHeader>
-            <div>
-              <h3>Notices</h3>
-            </div>
-          </ServicePanelHeader>
-          <OptionGrid>
-            {noticeOptions.map((item) => (
-              <OptionCard
-                key={item.label}
-                $active={selectedNoticeService === item.label}
-                type="button"
-                onClick={() => setSelectedNoticeService(item.label)}
-              >
-                <FontAwesomeIcon icon={item.icon} />
-                <span>{item.label}</span>
-              </OptionCard>
-            ))}
-          </OptionGrid>
-          {selectedNoticeService && (
-            <>
-              <ServicePanelHeader>
+              </div>
+            </SectionHead>
+            <ServiceTileGrid>
+              {complianceOptionsFor(client).map((item) => {
+                const isGstGroup =
+                  item.label === "GST Return" && gstReturnServices.includes(selectedComplianceService);
+                const active = selectedComplianceService === item.label || isGstGroup;
+                const count =
+                  item.label === "GST Return"
+                    ? gstReturnServices.reduce((sum, label) => sum + serviceTaskRows(label, "Compliance").length, 0)
+                    : serviceTaskRows(item.label, "Compliance").length;
+                return (
+                  <ServiceTile
+                    key={item.label}
+                    $active={active}
+                    $busy={count > 0}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSelectedComplianceService(item.label)}
+                  >
+                    <span className="icon">
+                      <FontAwesomeIcon icon={item.icon} />
+                    </span>
+                    <span className="text">
+                      <span className="name">{item.label}</span>
+                      <span className="count">{taskCountLabel(count)}</span>
+                    </span>
+                  </ServiceTile>
+                );
+              })}
+            </ServiceTileGrid>
+            {gstReturnServices.includes(selectedComplianceService) && (
+              <GstTypeBar role="tablist" aria-label="GST return type">
+                <span>GST return type</span>
                 <div>
-                  <h3>{selectedNoticeService}</h3>
-                  <p>
-                    Assigned notice tasks for this client, including assigned
-                    date, due date, employee and current status.
-                  </p>
-                </div>
-                <PrimaryBtn
-                  type="button"
-                  onClick={() => openTaskForm(selectedNoticeService, "Notice")}
-                >
-                  + Assign Task
-                </PrimaryBtn>
-              </ServicePanelHeader>
-              {selectedNoticeTasks.length === 0 ? (
-                <EmptyState>
-                  No task is assigned for {selectedNoticeService}. Assign the
-                  task to start tracking this notice.
-                  <div style={{ marginTop: 10 }}>
-                    <PrimaryBtn
+                  {gstReturnTypes.map((type) => (
+                    <GstTypeButton
+                      key={type.label}
                       type="button"
-                      onClick={() =>
-                        openTaskForm(selectedNoticeService, "Notice")
-                      }
+                      role="tab"
+                      aria-selected={selectedComplianceService === type.label}
+                      $active={selectedComplianceService === type.label}
+                      onClick={() => setSelectedComplianceService(type.label)}
                     >
-                      Assign Task
-                    </PrimaryBtn>
-                  </div>
-                </EmptyState>
-              ) : (
-                <>
-                <MobileServiceTasks>
-                  {selectedNoticeTasks.map((task) => (
-                    <MobileTaskCard key={`mobile-${task.id}`}>
-                      <TaskStatusTracker status={task.workStatus} />
-                      {taskMetricRows(task).map((row) => (
-                        <MobileTaskMetric
-                          key={`${task.id}-${row.label}`}
-                          type="button"
-                          onClick={(event) => {
-                            if (row.reassign) {
-                              event.stopPropagation();
-                              openReassignTask(task);
-                            } else {
-                              setSelectedTaskHistory(task);
-                            }
-                          }}
-                        >
-                          <FontAwesomeIcon icon={row.icon} />
-                          <div>
-                            <span>{row.label}</span>
-                            {row.badge ? (
-                              <Badge $status={row.value}>{row.value}</Badge>
-                            ) : (
-                              <strong>{row.value}</strong>
-                            )}
-                          </div>
-                        </MobileTaskMetric>
-                      ))}
-                    </MobileTaskCard>
+                      <strong>{type.title}</strong>
+                      <small>{type.hint}</small>
+                    </GstTypeButton>
                   ))}
-                </MobileServiceTasks>
-                <DesktopTaskTableWrap>
-                  <TaskTable>
-                    <thead>
-                      <tr>
-                        <th>Service</th>
-                        <th>Assigned Date</th>
-                        <th>Due Date</th>
-                        <th>Assigned To</th>
-                        <th>Status</th>
-                        <th>Preference</th>
-                        <th>Description</th>
-                        <th>Last Comment</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {selectedNoticeTasks.map((task) => {
-                        const lastComment = task.comments?.length
-                          ? task.comments[task.comments.length - 1]
-                          : null;
-                        return (
-                          <TaskRow
-                            key={task.id}
-                            onClick={() => setSelectedTaskHistory(task)}
-                            title="View task history"
-                          >
-                            <td style={{ fontWeight: 700 }}>{task.service}</td>
-                            <td>
-                              {task.createdAt
-                                ? String(task.createdAt).slice(0, 10)
-                                : "-"}
-                            </td>
-                            <td>
-                              {task.dueDate
-                                ? String(task.dueDate).slice(0, 10)
-                                : "-"}
-                            </td>
-                            <td>
-                              {task.needsReassignment ? (
-                                <SecondaryBtn
-                                  type="button"
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    openReassignTask(task);
-                                  }}
-                                >
-                                  Reassign
-                                </SecondaryBtn>
-                              ) : (
-                                task.assignedTo?.name ||
-                                  task.assignedTo?.email ||
-                                  "-"
-                              )}
-                            </td>
-                            <td>
-                              <Badge $status={task.workStatus}>
-                                {task.workStatus}
-                              </Badge>
-                            </td>
-                            <td>{task.workPreference || "-"}</td>
-                            <td>{task.description || "-"}</td>
-                            <td>{lastComment?.text || "-"}</td>
-                          </TaskRow>
-                        );
-                      })}
-                    </tbody>
-                  </TaskTable>
-                </DesktopTaskTableWrap>
-                </>
-              )}
-            </>
-          )}
+                </div>
+              </GstTypeBar>
+            )}
+            {selectedComplianceService &&
+              renderServiceTasks(selectedComplianceService, selectedServiceTasks, "Compliance")}
+          </TabSection>
+
+          <TabSection>
+            <SectionHead $tone="notice">
+              <div className="title">
+                <span className="icon">
+                  <FontAwesomeIcon icon={faTriangleExclamation} />
+                </span>
+                <div>
+                  <h3>Notices</h3>
+                  <p>Track replies to department notices received by this client.</p>
+                </div>
+              </div>
+            </SectionHead>
+            <ServiceTileGrid>
+              {noticeOptions.map((item) => {
+                const active = selectedNoticeService === item.label;
+                const count = serviceTaskRows(item.label, "Notice").length;
+                return (
+                  <ServiceTile
+                    key={item.label}
+                    $active={active}
+                    $busy={count > 0}
+                    $tone="notice"
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSelectedNoticeService(item.label)}
+                  >
+                    <span className="icon">
+                      <FontAwesomeIcon icon={item.icon} />
+                    </span>
+                    <span className="text">
+                      <span className="name">{item.label}</span>
+                      <span className="count">{taskCountLabel(count)}</span>
+                    </span>
+                  </ServiceTile>
+                );
+              })}
+            </ServiceTileGrid>
+            {selectedNoticeService &&
+              renderServiceTasks(selectedNoticeService, selectedNoticeTasks, "Notice")}
+          </TabSection>
         </Panel>
       )}
       {activeTab === "billing" && (
@@ -2879,59 +3710,68 @@ function ClientDetail({ canEditClient }) {
               </MobileBillingCard>
             ))}
           </MobileBillingSummaryGrid>
-          <DesktopBillingOptions>
-            {billingOptions.map((item) => (
-              <OptionCard
-                key={item.key}
-                type="button"
-                onClick={() => {
-                  setSelectedBillingStatus(item.key);
-                  setSelectedInvoiceItemIds([]);
-                }}
-                style={{
-                  borderColor:
-                    selectedBillingStatus === item.key
-                      ? "rgba(2, 84, 160, 0.34)"
-                      : undefined,
-                  background:
-                    selectedBillingStatus === item.key ? "#f6fbff" : undefined,
-                }}
-              >
-                <FontAwesomeIcon icon={item.icon} />
-                <span>
-                  {item.label}
-                  <strong style={{ display: "block", marginTop: 4 }}>
-                    {billingCounts[item.key] || 0}
-                  </strong>
-                </span>
-              </OptionCard>
-            ))}
-          </DesktopBillingOptions>
-          <ServicePanelHeader>
-            <div>
-              <h3>{selectedBillingOption?.label || "Billing"}</h3>
-              <p>
-                Completed tasks move here automatically, then flow through
-                invoice and payment tracking.
-              </p>
+          <BillingStatGrid>
+            {billingOptions.map((item) => {
+              const tone = billingTones[item.key];
+              const amount = billingAmounts[item.key];
+              return (
+                <BillingStatCard
+                  key={item.key}
+                  type="button"
+                  $tone={tone}
+                  $active={selectedBillingStatus === item.key}
+                  aria-pressed={selectedBillingStatus === item.key}
+                  onClick={() => {
+                    setSelectedBillingStatus(item.key);
+                    setSelectedInvoiceItemIds([]);
+                  }}
+                >
+                  <span className="icon">
+                    <FontAwesomeIcon icon={item.icon} />
+                  </span>
+                  <span className="label">{item.label}</span>
+                  <span className="value">
+                    <strong>{billingCounts[item.key] || 0}</strong>
+                    <small>{amount}</small>
+                  </span>
+                </BillingStatCard>
+              );
+            })}
+          </BillingStatGrid>
+          <SectionHead>
+            <div className="title">
+              <span className="icon">
+                <FontAwesomeIcon icon={selectedBillingOption?.icon || faReceipt} />
+              </span>
+              <div>
+                <h3>{selectedBillingOption?.label || "Billing"}</h3>
+                <p>Completed tasks move here automatically, then flow through invoice and payment tracking.</p>
+              </div>
             </div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <SecondaryBtn type="button" onClick={() => setBillingServicePickerOpen(true)}>
-                Create Invoice Items
-              </SecondaryBtn>
+            <RowActions>
+              <button type="button" className="ghost" onClick={() => setBillingServicePickerOpen(true)}>
+                + Create Invoice Items
+              </button>
               {selectedBillingStatus === "INVOICE_TO_BE_RAISED" && selectedInvoiceItemIds.length > 0 && (
-                <PrimaryBtn type="button" onClick={openBulkInvoiceForm}>
+                <button type="button" className="primary" onClick={openBulkInvoiceForm}>
                   Raise Selected ({selectedInvoiceItemIds.length})
-                </PrimaryBtn>
+                </button>
               )}
-            </div>
-          </ServicePanelHeader>
+            </RowActions>
+          </SectionHead>
           {visibleBillingRows.length === 0 ? (
-            <EmptyState>
-              No records found for {selectedBillingOption?.label || "this section"}.
-            </EmptyState>
+            <BillingTableCard>
+              <ServiceDetailCard style={{ margin: 0, border: 0 }}>
+                <div className="detail-empty">
+                  <b>No records in {selectedBillingOption?.label || "this section"}</b>
+                  {selectedBillingStatus === "INVOICE_TO_BE_RAISED"
+                    ? "Completed tasks will appear here, ready to be invoiced."
+                    : "Records will appear here as invoices move through billing."}
+                </div>
+              </ServiceDetailCard>
+            </BillingTableCard>
           ) : (
-            <>
+            <BillingTableCard>
             <MobileBillingRows>
               {visibleBillingRows.map((item) => (
                 <MobileInvoiceCard key={`mobile-${item.id}`}>
@@ -3031,12 +3871,12 @@ function ClientDetail({ canEditClient }) {
                 </MobileInvoiceCard>
               ))}
             </MobileBillingRows>
-            <DesktopTaskTableWrap>
-              <TaskTable>
+            <ModernTableWrap>
+              <ModernTable $min="980px">
                 <thead>
                   <tr>
                     {selectedBillingStatus === "INVOICE_TO_BE_RAISED" && (
-                      <th>
+                      <th style={{ width: 36 }}>
                         <input
                           aria-label="Select all invoice items"
                           checked={
@@ -3053,117 +3893,144 @@ function ClientDetail({ canEditClient }) {
                       </th>
                     )}
                     <th>Service</th>
-                    <th>Task Type</th>
-                    <th>Completed Date</th>
-                    <th>Amount</th>
-                    <th>{showingPaymentHistory ? "Amount Paid" : "Paid"}</th>
-                    {!showingPaymentHistory && <th>Balance</th>}
-                    <th>Invoice No.</th>
-                    {showingInvoicesRaised && <th>Current Status</th>}
-                    <th>{showingPaymentHistory ? "Payment Date" : "Status Date"}</th>
-                    {!showingPaymentHistory && <th>Action</th>}
+                    <th>{showingPaymentHistory ? "Payment date" : "Completed"}</th>
+                    <th>Invoice no.</th>
+                    <th className="num">Amount</th>
+                    <th className="num">{showingPaymentHistory ? "Amount paid" : "Paid"}</th>
+                    {!showingPaymentHistory && <th className="num">Balance</th>}
+                    {showingInvoicesRaised && <th>Status</th>}
+                    {!showingPaymentHistory && <th>Status date</th>}
+                    {!showingPaymentHistory && <th className="num">Actions</th>}
                   </tr>
                 </thead>
                 <tbody>
-                  {visibleBillingRows.map((item) => (
-                    <tr key={item.id}>
-                      {selectedBillingStatus === "INVOICE_TO_BE_RAISED" && (
-                        <td>
-                          <input
-                            aria-label={`Select ${item.service}`}
-                            checked={selectedInvoiceItemIds.includes(item.id)}
-                            type="checkbox"
-                            onChange={() => toggleInvoiceItem(item.id)}
-                          />
-                        </td>
-                      )}
-                      <td style={{ fontWeight: 700 }}>
-                        {item.services?.length > 1 ? (
-                          <TextAction type="button" onClick={() => setGroupedInvoice(item)}>
-                            {item.service}
-                          </TextAction>
-                        ) : (
-                          item.service
+                  {visibleBillingRows.map((item) => {
+                    const balance = Number(item.balanceAmount ?? Math.max(Number(item.amount || 0) - Number(item.paidAmount || 0), 0));
+                    return (
+                      <tr key={item.id}>
+                        {selectedBillingStatus === "INVOICE_TO_BE_RAISED" && (
+                          <td>
+                            <input
+                              aria-label={`Select ${item.service}`}
+                              checked={selectedInvoiceItemIds.includes(item.id)}
+                              type="checkbox"
+                              onChange={() => toggleInvoiceItem(item.id)}
+                            />
+                          </td>
                         )}
-                      </td>
-                      <td>{item.taskType || "-"}</td>
-                      <td>{formatDate(item.task?.completedAt || item.createdAt)}</td>
-                      <td>{item.amount ? formatCurrency(item.amount) : "-"}</td>
-                      <td>{item.paidAmount ? formatCurrency(item.paidAmount) : "-"}</td>
-                      {!showingPaymentHistory && (
-                        <td>{item.balanceAmount ? formatCurrency(item.balanceAmount) : "-"}</td>
-                      )}
-                      <td>{item.invoiceNumber || "-"}</td>
-                      {showingInvoicesRaised && (
                         <td>
-                          <Badge $status={item.status === "PAID" ? "Active" : "Prospect"}>
-                            {item.status === "PAID"
-                              ? "Paid"
-                              : item.status === "PAYMENT_PENDING"
-                                ? "Payment Pending"
-                                : "Invoice Raised"}
-                          </Badge>
+                          {item.services?.length > 1 ? (
+                            <TextAction type="button" onClick={() => setGroupedInvoice(item)}>
+                              {item.service}
+                            </TextAction>
+                          ) : (
+                            <span className="strong">{item.service}</span>
+                          )}
+                          <span className="sub">
+                            {item.services?.length > 1 ? `${item.services.length} services · ` : ""}
+                            {item.taskType || "Compliance"}
+                          </span>
                         </td>
-                      )}
-                      <td>
-                        {formatDate(
-                          item.paidAt ||
-                            item.paymentPendingAt ||
-                            item.invoiceRaisedAt ||
-                            item.createdAt,
-                        )}
-                      </td>
-                      {!showingPaymentHistory && (
                         <td>
-                          <ActionGroup>
-                            {item.status === "INVOICE_TO_BE_RAISED" && (
-                              <PrimaryBtn type="button" onClick={() => openInvoiceForm(item)}>
-                                Raise Invoice
-                              </PrimaryBtn>
+                          <DateCell>
+                            {niceDate(showingPaymentHistory ? item.paidAt : item.task?.completedAt || item.createdAt) || (
+                              <span className="muted">—</span>
                             )}
-                            {showingInvoicesRaised && item.invoiceRaisedAt && (
-                              <>
-                                <SecondaryBtn type="button" onClick={() => openInvoiceForm(item)}>
-                                  Edit Invoice
-                                </SecondaryBtn>
-                                <IconAction
-                                  aria-label={`Delete invoice for ${item.service}`}
-                                  disabled={savingBilling}
-                                  title="Delete invoice"
+                          </DateCell>
+                        </td>
+                        <td>{item.invoiceNumber ? <InvoiceChip>{item.invoiceNumber}</InvoiceChip> : <span className="muted">—</span>}</td>
+                        <td className="num">
+                          {item.amount ? <span className="strong">{formatCurrency(item.amount)}</span> : <span className="muted">—</span>}
+                        </td>
+                        <td className="num">
+                          {item.paidAmount ? (
+                            <span style={{ color: "#2f7a52" }}>{formatCurrency(item.paidAmount)}</span>
+                          ) : (
+                            <span className="muted">—</span>
+                          )}
+                        </td>
+                        {!showingPaymentHistory && (
+                          <td className="num">
+                            {balance > 0 ? (
+                              <span style={{ color: "#c2410c" }}>{formatCurrency(balance)}</span>
+                            ) : (
+                              <span className="muted">—</span>
+                            )}
+                          </td>
+                        )}
+                        {showingInvoicesRaised && (
+                          <td>
+                            <BillingStatusPill $status={item.status}>
+                              {item.status === "PAID"
+                                ? "Paid"
+                                : item.status === "PAYMENT_PENDING"
+                                  ? "Payment pending"
+                                  : "Invoice raised"}
+                            </BillingStatusPill>
+                          </td>
+                        )}
+                        {!showingPaymentHistory && (
+                          <td>
+                            <DateCell>
+                              {niceDate(item.paidAt || item.paymentPendingAt || item.invoiceRaisedAt || item.createdAt)}
+                            </DateCell>
+                          </td>
+                        )}
+                        {!showingPaymentHistory && (
+                          <td>
+                            <RowActions>
+                              {item.status === "INVOICE_TO_BE_RAISED" && (
+                                <button type="button" className="primary" onClick={() => openInvoiceForm(item)}>
+                                  Raise Invoice
+                                </button>
+                              )}
+                              {showingInvoicesRaised && item.invoiceRaisedAt && (
+                                <>
+                                  <button type="button" className="ghost" onClick={() => openInvoiceForm(item)}>
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="danger"
+                                    aria-label={`Delete invoice for ${item.service}`}
+                                    title="Delete invoice"
+                                    disabled={savingBilling}
+                                    onClick={() => setDeleteInvoiceItem(item)}
+                                  >
+                                    <FontAwesomeIcon icon={faTrashCan} />
+                                  </button>
+                                </>
+                              )}
+                              {item.status === "INVOICE_RAISED" && (
+                                <button
                                   type="button"
-                                  onClick={() => setDeleteInvoiceItem(item)}
+                                  className="primary"
+                                  disabled={savingBilling}
+                                  onClick={() => markPaymentPending(item)}
                                 >
-                                  <FontAwesomeIcon icon={faTrashCan} />
-                                </IconAction>
-                              </>
-                            )}
-                            {item.status === "INVOICE_RAISED" && (
-                              <PrimaryBtn
-                                disabled={savingBilling}
-                                type="button"
-                                onClick={() => markPaymentPending(item)}
-                              >
-                                Payment Pending
-                              </PrimaryBtn>
-                            )}
-                            {item.status === "PAYMENT_PENDING" && (
-                              <PrimaryBtn
-                                disabled={savingBilling}
-                                type="button"
-                                onClick={() => openPaymentForm(item)}
-                              >
-                                Record Payment
-                              </PrimaryBtn>
-                            )}
-                          </ActionGroup>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
+                                  Mark Payment Pending
+                                </button>
+                              )}
+                              {item.status === "PAYMENT_PENDING" && (
+                                <button
+                                  type="button"
+                                  className="primary"
+                                  disabled={savingBilling}
+                                  onClick={() => openPaymentForm(item)}
+                                >
+                                  Record Payment
+                                </button>
+                              )}
+                            </RowActions>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
                 </tbody>
-              </TaskTable>
-            </DesktopTaskTableWrap>
-            </>
+              </ModernTable>
+            </ModernTableWrap>
+            </BillingTableCard>
           )}
         </Panel>
       )}
@@ -3174,7 +4041,7 @@ function ClientDetail({ canEditClient }) {
             <ModalHeader>
               <h3>Create Invoice Items</h3>
               <button type="button" onClick={() => setBillingServicePickerOpen(false)}>
-                x
+                ✕
               </button>
             </ModalHeader>
             <ModalBody>
@@ -3184,6 +4051,7 @@ function ClientDetail({ canEditClient }) {
                   <CompactCheckGrid>
                   {invoiceServiceOptions
                     .filter((item) => item.taskType === "Compliance")
+                    .filter((item) => !item.companyOnly || isCompanyClient(client))
                     .map((item) => {
                       const checked = selectedInvoiceServices.some(
                         (selected) => selected.service === item.service && selected.taskType === item.taskType,
@@ -3248,7 +4116,7 @@ function ClientDetail({ canEditClient }) {
             <ModalHeader>
               <h3>Invoice Services</h3>
               <button type="button" onClick={() => setGroupedInvoice(null)}>
-                x
+                ✕
               </button>
             </ModalHeader>
             <HistoryBody>
@@ -3291,7 +4159,7 @@ function ClientDetail({ canEditClient }) {
             <ModalHeader>
               <h3>{invoiceItem.invoiceRaisedAt ? "Edit Invoice" : "Raise Invoice"}</h3>
               <button type="button" onClick={() => setInvoiceItem(null)}>
-                x
+                ✕
               </button>
             </ModalHeader>
             <ModalBody>
@@ -3365,7 +4233,7 @@ function ClientDetail({ canEditClient }) {
             <ModalHeader>
               <h3>Record Payment</h3>
               <button type="button" onClick={() => setPaymentItem(null)}>
-                x
+                ✕
               </button>
             </ModalHeader>
             <ModalBody>
@@ -3438,7 +4306,7 @@ function ClientDetail({ canEditClient }) {
                 type="button"
                 onClick={() => setSelectedTaskHistory(null)}
               >
-                x
+                ✕
               </button>
             </ModalHeader>
             <HistoryBody>
@@ -3516,7 +4384,7 @@ function ClientDetail({ canEditClient }) {
             <ModalHeader>
               <h3>Assign {selectedService}</h3>
               <button type="button" onClick={() => setSelectedService(null)}>
-                x
+                ✕
               </button>
             </ModalHeader>
             <ModalBody>
@@ -3644,7 +4512,7 @@ function ClientDetail({ canEditClient }) {
             <ModalHeader>
               <h3>Reassign {reassignTask.service}</h3>
               <button type="button" onClick={() => setReassignTask(null)}>
-                x
+                ✕
               </button>
             </ModalHeader>
             <ModalBody>
@@ -3686,7 +4554,7 @@ export default function ClientManagement() {
   const { admin } = useAuth();
   const navigate = useNavigate();
   const { id: clientId } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const canCreateClient =
     ["SUPER_ADMIN", "ADMIN"].includes(admin?.role) ||
     hasPermission(admin, "clients.create");
@@ -3709,16 +4577,25 @@ export default function ClientManagement() {
   const [form, setForm] = useState(initialForm);
   const [saving, setSaving] = useState(false);
   const billingFilter = searchParams.get("billing") || "";
+  // "Payment Pending" and "Pending Invoices" list the same clients; separate URL values
+  // keep only the card that was clicked highlighted.
+  const serverBillingFilter = billingFilter === "PENDING_AMOUNT" ? "PAYMENT_PENDING" : billingFilter;
 
+  // Each load gets a number; only the newest one may update the list, so a slow
+  // response for an older search can never replace the results of a newer one.
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     const q = new URLSearchParams({ page: 1, limit: "all" });
-    if (search) q.set("search", search);
+    const term = search.trim();
+    if (term) q.set("search", term);
     if (status !== "All") q.set("status", status);
-    if (billingFilter) q.set("billing", billingFilter);
+    if (serverBillingFilter) q.set("billing", serverBillingFilter);
     const res = await api.get(`/clients?${q}`);
+    if (seq !== loadSeq.current) return;
     if (res.success) {
-      setClients(res.clients);
+      setClients(res.clients || []);
       setTotal(res.total);
       setSummary({
         totalClients: res.summary?.totalClients ?? res.total ?? 0,
@@ -3728,11 +4605,23 @@ export default function ClientManagement() {
       });
     }
     setLoading(false);
-  }, [billingFilter, search, status]);
+  }, [serverBillingFilter, search, status]);
 
+  // Wait for a short pause in typing; an empty search box reloads all clients at once.
   useEffect(() => {
-    load();
-  }, [load]);
+    const timer = setTimeout(load, search.trim() ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [load, search]);
+
+  const groupCounts = useMemo(
+    () =>
+      clients.reduce((acc, c) => {
+        const key = c.returnFrequency || "NONE";
+        acc[key] = (acc[key] || 0) + 1;
+        return acc;
+      }, {}),
+    [clients]
+  );
 
   const openCreate = () => {
     setEditing(null);
@@ -3769,37 +4658,48 @@ export default function ClientManagement() {
   const clientStats = [
     {
       label: "Total Clients",
+      filter: "",
       value: summary.totalClients || total || clients.length,
       icon: faUsers,
-      bg: "#eaf3fb",
+      bg: "#eef4fb",
       color: "#0254a0",
     },
     {
       label: "Invoices Raised",
+      filter: "INVOICE_RAISED",
       value: summary.invoicesRaisedCount || 0,
       icon: faFileInvoiceDollar,
-      bg: "#ecfdf3",
-      color: "#087443",
+      bg: "#edf6f0",
+      color: "#2f7a52",
     },
     {
       label: "Pending Invoices",
+      filter: "PAYMENT_PENDING",
       value: summary.pendingInvoicesCount || 0,
       icon: faFileInvoice,
-      bg: "#fffbeb",
-      color: "#b45309",
+      bg: "#fbf3e8",
+      color: "#9a5b16",
     },
     {
       label: "Payment Pending",
+      filter: "PENDING_AMOUNT",
       value: formatCurrency(summary.paymentPendingAmount || 0),
       icon: faMoneyBillWave,
       bg: "#fff7ed",
       color: "#f97316",
     },
   ];
+  const applyBillingFilter = (value) => {
+    const next = new URLSearchParams(searchParams);
+    if (!value || value === billingFilter) next.delete("billing");
+    else next.set("billing", value);
+    setSearchParams(next);
+  };
   const billingFilterLabels = {
     INVOICE_RAISED: "Showing clients with invoices raised",
     PAID: "Showing clients with paid invoices",
     PAYMENT_PENDING: "Showing clients with pending invoice balances",
+    PENDING_AMOUNT: "Showing clients with payment pending",
   };
 
   return (
@@ -3809,17 +4709,25 @@ export default function ClientManagement() {
           <h2>Clients Overview</h2>
         </MobileClientsHeader>
         {billingFilterLabels[billingFilter] && (
-          <ActiveFilterNote>{billingFilterLabels[billingFilter]}</ActiveFilterNote>
+          <ActiveFilterNote>
+            {billingFilterLabels[billingFilter]}
+            <button type="button" onClick={() => applyBillingFilter("")}>Clear filter</button>
+          </ActiveFilterNote>
         )}
         <MobileSearchBox>
           <FontAwesomeIcon icon={faSearch} />
           <input
-            placeholder="Search company, name, phone, email..."
+            placeholder="Search company, name, type, phone..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
             }}
           />
+          {search && (
+            <button type="button" className="clear" aria-label="Clear search" onClick={() => setSearch("")}>
+              <FontAwesomeIcon icon={faXmark} />
+            </button>
+          )}
         </MobileSearchBox>
         <MobileControlRow>
           <MobileSelect
@@ -3828,7 +4736,7 @@ export default function ClientManagement() {
               setStatus(e.target.value);
             }}
           >
-            {["All", "Active", "Inactive", "Prospect", "Closed"].map((item) => (
+            {["All", "Active", "Inactive"].map((item) => (
               <option key={item}>{item}</option>
             ))}
           </MobileSelect>
@@ -3844,13 +4752,19 @@ export default function ClientManagement() {
         </MobileControlRow>
         <ClientSummaryGrid>
           {clientStats.map((item) => (
-            <MobileStatCard key={item.label}>
+            <StatFilterCard
+              key={item.label}
+              $active={item.filter === billingFilter}
+              aria-pressed={item.filter === billingFilter}
+              title={item.filter ? `Show ${item.label.toLowerCase()}` : "Show all clients"}
+              onClick={() => applyBillingFilter(item.filter)}
+            >
               <MobileStatIcon $bg={item.bg} $color={item.color}>
                 <FontAwesomeIcon icon={item.icon} />
               </MobileStatIcon>
               <strong>{item.value}</strong>
               <span>{item.label}</span>
-            </MobileStatCard>
+            </StatFilterCard>
           ))}
         </ClientSummaryGrid>
         {loading ? (
@@ -3874,10 +4788,10 @@ export default function ClientManagement() {
                   (client.returnFrequency || "NONE");
               const accent =
                 index % 3 === 1
-                  ? { bg: "#f3e8ff", color: "#7c3aed" }
+                  ? { bg: "#edf3f8", color: "#2f6690" }
                   : index % 3 === 2
-                    ? { bg: "#dcfce7", color: "#15803d" }
-                    : { bg: "#eaf3fb", color: "#0254a0" };
+                    ? { bg: "#edf6f0", color: "#2f7a52" }
+                    : { bg: "#eef4fb", color: "#0254a0" };
               return (
                 <Fragment key={client.id}>
                   {showGroup && (
@@ -3923,10 +4837,6 @@ export default function ClientManagement() {
                         <FontAwesomeIcon icon={faFileInvoice} />
                         <span>GST: {client.gstin || "-"}</span>
                       </MobileClientMeta>
-                      <MobileAddress>
-                        <FontAwesomeIcon icon={faLocationDot} />
-                        <span>{clientAddress(client) || "-"}</span>
-                      </MobileAddress>
                     </MobileClientDetails>
                     <MobileBillingMiniGrid>
                       <MobileBillingMini>
@@ -3987,61 +4897,80 @@ export default function ClientManagement() {
 
         <ClientSummaryGrid>
           {clientStats.map((item) => (
-            <MobileStatCard key={item.label}>
+            <StatFilterCard
+              key={item.label}
+              $active={item.filter === billingFilter}
+              aria-pressed={item.filter === billingFilter}
+              title={item.filter ? `Show ${item.label.toLowerCase()}` : "Show all clients"}
+              onClick={() => applyBillingFilter(item.filter)}
+            >
               <MobileStatIcon $bg={item.bg} $color={item.color}>
                 <FontAwesomeIcon icon={item.icon} />
               </MobileStatIcon>
               <strong>{item.value}</strong>
               <span>{item.label}</span>
-            </MobileStatCard>
+            </StatFilterCard>
           ))}
         </ClientSummaryGrid>
 
-        <Toolbar>
-          <Input
-            placeholder="Search name, company, email, phone, PAN, GST..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-            }}
-          />
-          <Select
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-            }}
-          >
-            {["All", "Active", "Inactive", "Prospect", "Closed"].map((item) => (
-              <option key={item}>{item}</option>
+        <ListToolbar>
+          <SearchField>
+            <FontAwesomeIcon icon={faSearch} />
+            <input
+              placeholder="Search name, company, type, email, phone, PAN, GST..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && setSearch("")}
+            />
+            {search && (
+              <button type="button" className="clear" aria-label="Clear search" title="Clear search" onClick={() => setSearch("")}>
+                <FontAwesomeIcon icon={faXmark} />
+              </button>
+            )}
+          </SearchField>
+          <StatusTabs role="tablist" aria-label="Filter by status">
+            {["All", "Active", "Inactive"].map((item) => (
+              <StatusTab
+                key={item}
+                type="button"
+                role="tab"
+                aria-selected={status === item}
+                $active={status === item}
+                onClick={() => setStatus(item)}
+              >
+                {item}
+              </StatusTab>
             ))}
-          </Select>
-          <SecondaryBtn onClick={load}>Filter</SecondaryBtn>
-        </Toolbar>
+          </StatusTabs>
+          <ResultCount>
+            {loading ? "Loading…" : <><b>{clients.length}</b> {clients.length === 1 ? "client" : "clients"}</>}
+          </ResultCount>
+        </ListToolbar>
         {billingFilterLabels[billingFilter] && (
-          <ActiveFilterNote>{billingFilterLabels[billingFilter]}</ActiveFilterNote>
+          <ActiveFilterNote>
+            {billingFilterLabels[billingFilter]}
+            <button type="button" onClick={() => applyBillingFilter("")}>Clear filter</button>
+          </ActiveFilterNote>
         )}
 
-        <ClientListTableWrap>
-          <Table>
+        <ClientTableCard>
+          <ClientTable>
             <thead>
               <tr>
-                <th>Company</th>
-                <th>Name</th>
-                <th>Phone</th>
-                <th>Email</th>
-                <th>GST</th>
-                <th>Address</th>
+                <th>Client</th>
+                <th>Contact</th>
+                <th>GSTIN</th>
                 <th>Status</th>
-                <th>Invoices Raised</th>
-                <th>Pending Invoices</th>
-                <th>Payment Pending</th>
+                <th className="num">Invoices</th>
+                <th className="num">Payment pending</th>
+                <th aria-label="Open" style={{ width: 36 }} />
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 Array.from({ length: 6 }).map((_, i) => (
                   <tr key={i}>
-                    {Array.from({ length: 10 }).map((__, j) => (
+                    {Array.from({ length: 7 }).map((__, j) => (
                       <td key={j}>
                         <Skeleton />
                       </td>
@@ -4050,7 +4979,7 @@ export default function ClientManagement() {
                 ))
               ) : clients.length === 0 ? (
                 <tr>
-                  <td colSpan={10}>
+                  <td colSpan={7}>
                     <Empty>
                       <p>No clients found</p>
                       {canCreateClient && (
@@ -4061,76 +4990,91 @@ export default function ClientManagement() {
                 </tr>
               ) : (
                 clients.map((client, index) => {
+                  const frequency = client.returnFrequency || "NONE";
                   const showGroup =
-                    index === 0 ||
-                    (clients[index - 1]?.returnFrequency || "NONE") !==
-                      (client.returnFrequency || "NONE");
+                    index === 0 || (clients[index - 1]?.returnFrequency || "NONE") !== frequency;
+                  const displayName = uppercaseCompany(client.companyName) || client.name || "Unnamed Client";
+                  const contactName = client.companyName ? client.name || client.contactPerson : client.contactPerson;
+                  const phone = clientPhone(client);
+                  const email = clientEmail(client);
+                  const pendingAmount = Number(client.paymentPendingAmount || 0);
+                  const pendingInvoices = Number(client.pendingInvoicesCount || 0);
                   return (
                     <Fragment key={client.id}>
                       {showGroup && (
-                        <TableGroupRow>
-                          <td colSpan={10}>
+                        <GroupRow>
+                          <td colSpan={7}>
                             {returnFrequencyLabel(client.returnFrequency)}
+                            <span>{groupCounts[frequency] || 0}</span>
                           </td>
-                        </TableGroupRow>
+                        </GroupRow>
                       )}
-                      <ClickableRow
+                      <ClientRow
                         tabIndex={0}
                         onClick={() => navigate(`/admin/clients/${client.id}`)}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter")
-                            navigate(`/admin/clients/${client.id}`);
+                          if (e.key === "Enter") navigate(`/admin/clients/${client.id}`);
                         }}
                       >
                         <td>
-                          <DesktopClientCell>
-                            <DesktopClientAvatar $bg={avatarColors[index % avatarColors.length]}>
-                              {clientInitials(client)}
-                            </DesktopClientAvatar>
-                            <DesktopClientName title={uppercaseCompany(client.companyName) || client.name || "Unnamed Client"}>
-                              {uppercaseCompany(client.companyName) || client.name || "Unnamed Client"}
-                            </DesktopClientName>
-                          </DesktopClientCell>
+                          <ClientIdentity>
+                            <ClientAvatar $tone={avatarTone(client)}>{clientInitials(client)}</ClientAvatar>
+                            <ClientText>
+                              <strong title={displayName}>{displayName}</strong>
+                              <small>
+                                {[contactName, client.clientType].filter(Boolean).join(" · ") || "—"}
+                              </small>
+                            </ClientText>
+                          </ClientIdentity>
                         </td>
                         <td>
-                          <DesktopMutedCell $width="150px" title={client.name || client.contactPerson || "-"}>
-                            {client.name || client.contactPerson || "-"}
-                          </DesktopMutedCell>
+                          <ContactLines>
+                            {phone && (
+                              <span>
+                                <FontAwesomeIcon icon={faPhone} />
+                                <em>{phone}</em>
+                              </span>
+                            )}
+                            {email && (
+                              <span className="mail" title={email}>
+                                <FontAwesomeIcon icon={faEnvelope} />
+                                <em>{email}</em>
+                              </span>
+                            )}
+                            {!phone && !email && <span style={{ color: "#a3aebd" }}>—</span>}
+                          </ContactLines>
                         </td>
-                        <td>{clientPhone(client) || "-"}</td>
                         <td>
-                          <DesktopEmail $width="190px" title={clientEmail(client) || "-"}>
-                            {clientEmail(client) || "-"}
-                          </DesktopEmail>
-                        </td>
-                        <td>{client.gstin || "-"}</td>
-                        <td>
-                          <DesktopMutedCell $width="210px" title={clientAddress(client) || "-"}>
-                            {clientAddress(client) || "-"}
-                          </DesktopMutedCell>
+                          <GstText $empty={!client.gstin}>{client.gstin || "—"}</GstText>
                         </td>
                         <td>
                           <Badge $status={client.status}>{client.status}</Badge>
                         </td>
-                        <td>
-                          <DesktopCountValue>{client.invoicesRaisedCount || 0}</DesktopCountValue>
+                        <td className="num">
+                          <InvoiceCounts>
+                            <span className="raised">
+                              {client.invoicesRaisedCount || 0}
+                              <small>raised</small>
+                            </span>
+                            {pendingInvoices > 0 && <span className="pending">{pendingInvoices} pending</span>}
+                          </InvoiceCounts>
+                        </td>
+                        <td className="num">
+                          <AmountText $pending={pendingAmount > 0}>
+                            {pendingAmount > 0 ? formatCurrency(pendingAmount) : "Nil"}
+                          </AmountText>
                         </td>
                         <td>
-                          <DesktopCountValue>{client.pendingInvoicesCount || 0}</DesktopCountValue>
+                          <FontAwesomeIcon className="go" icon={faChevronRight} />
                         </td>
-                        <td>
-                          <DesktopPayment $pending={Number(client.paymentPendingAmount || 0) > 0}>
-                            {formatCurrency(client.paymentPendingAmount || 0)}
-                          </DesktopPayment>
-                        </td>
-                      </ClickableRow>
+                      </ClientRow>
                     </Fragment>
                   );
                 })
               )}
             </tbody>
-          </Table>
-        </ClientListTableWrap>
+          </ClientTable>
+        </ClientTableCard>
       </DesktopClientsView>
 
       {modalOpen && (
@@ -4139,7 +5083,7 @@ export default function ClientManagement() {
             <ModalHeader>
               <h3>{editing ? "Edit Client" : "Add Client"}</h3>
               <button type="button" onClick={() => setModalOpen(false)}>
-                x
+                ✕
               </button>
             </ModalHeader>
             <ModalBody $threeColumns>
@@ -4259,7 +5203,7 @@ export default function ClientManagement() {
                   value={form.status}
                   onChange={(e) => setForm({ ...form, status: e.target.value })}
                 >
-                  {["Active", "Inactive", "Prospect", "Closed"].map((item) => (
+                  {["Active", "Inactive"].map((item) => (
                     <option key={item}>{item}</option>
                   ))}
                 </select>

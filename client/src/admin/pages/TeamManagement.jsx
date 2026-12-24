@@ -7,25 +7,11 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import { canManageUser, roleLabel } from "../permissions";
 import { useAuth } from "../context/AuthContext";
 
+import { pageHeaderCss } from "../styles/sita";
 const fadeIn = keyframes`from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}`;
 
 const PageHeader = styled.div`
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-  h2 {
-    margin: 0 0 4px;
-    color: #0d2244;
-    font-size: 1.08rem;
-  }
-  p {
-    margin: 0;
-    color: #33425e;
-    font-size: 0.78rem;
-  }
+  ${pageHeaderCss}
 `;
 const Toolbar = styled.div`
   display: flex;
@@ -40,10 +26,10 @@ const Input = styled.input`
   height: 36px;
   padding: 0 11px;
   border: 1.5px solid rgba(13, 34, 68, 0.16);
-  border-radius: 7px;
+  border-radius: 4px;
   font: inherit;
   font-size: 0.78rem;
-  color: #26395d;
+  color: #2a3a55;
   outline: none;
   &:focus {
     border-color: #0254a0;
@@ -53,19 +39,19 @@ const Select = styled.select`
   height: 36px;
   padding: 0 10px;
   border: 1.5px solid rgba(13, 34, 68, 0.16);
-  border-radius: 7px;
+  border-radius: 4px;
   background: #fff;
   font: inherit;
   font-size: 0.78rem;
-  color: #26395d;
+  color: #2a3a55;
   outline: none;
 `;
 const PrimaryBtn = styled.button`
   height: 36px;
   padding: 0 14px;
   border: 0;
-  border-radius: 7px;
-  background: linear-gradient(135deg, #2c649c, #0254a0);
+  border-radius: 4px;
+  background: #0254a0;
   color: #fff;
   font: inherit;
   font-size: 0.78rem;
@@ -79,8 +65,8 @@ const PrimaryBtn = styled.button`
 const SecondaryBtn = styled.button`
   height: 36px;
   padding: 0 14px;
-  border: 1px solid rgba(13, 34, 68, 0.16);
-  border-radius: 7px;
+  border: 1px solid #c9d2dd;
+  border-radius: 4px;
   background: #fff;
   color: #0d2244;
   font: inherit;
@@ -90,9 +76,9 @@ const SecondaryBtn = styled.button`
 `;
 const TableWrap = styled.div`
   background: #fff;
-  border-radius: 10px;
-  box-shadow: 0 2px 10px rgba(11, 31, 60, 0.06);
-  border: 1px solid rgba(13, 34, 68, 0.07);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
+  border: 1px solid #dfe5ec;
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
@@ -107,19 +93,19 @@ const Table = styled.table`
   th {
     padding: 9px 11px;
     text-align: left;
-    color: #33425e;
+    color: #3b4a63;
     font-weight: 700;
     font-size: 0.64rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    background: #f6fbff;
-    border-bottom: 1px solid rgba(13, 34, 68, 0.08);
+    background: #f2f5f9;
+    border-bottom: 1px solid #dfe5ec;
     white-space: nowrap;
   }
   td {
     padding: 9px 11px;
     color: #0d2244;
-    border-bottom: 1px solid rgba(13, 34, 68, 0.06);
+    border-bottom: 1px solid #dfe5ec;
     vertical-align: middle;
     white-space: nowrap;
   }
@@ -127,17 +113,28 @@ const Table = styled.table`
     border-bottom: 0;
   }
   tr:hover td {
-    background: #f9fbff;
+    background: #f6f8fb;
+  }
+  /* Actions stay visible at the right edge while the other columns scroll under them. */
+  th:last-child,
+  td:last-child {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    box-shadow: inset 1px 0 0 #dfe5ec;
+  }
+  td:last-child {
+    background: #fff;
   }
 `;
 const ActionRow = styled.div`
   display: flex;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 `;
 const ActionBtn = styled.button`
   padding: 5px 9px;
-  border-radius: 6px;
+  border-radius: 4px;
   border: 1px solid
     ${({ $danger }) => ($danger ? "#b42318" : "rgba(13,34,68,.2)")};
   background: #fff;
@@ -145,30 +142,32 @@ const ActionBtn = styled.button`
   font: inherit;
   font-size: 0.7rem;
   font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
   &:hover {
-    background: ${({ $danger }) => ($danger ? "#fff5f5" : "#f6fbff")};
+    background: ${({ $danger }) => ($danger ? "#fff5f5" : "#f2f5f9")};
   }
 `;
 const Badge = styled.span`
   display: inline-flex;
   padding: 3px 8px;
-  border-radius: 999px;
+  border-radius: 10px;
   font-size: 0.66rem;
   font-weight: 700;
   background: ${({ $s }) =>
     ({
-      Active: "#ecfdf3",
+      Active: "#edf6f0",
       Inactive: "#f3f4f6",
-      Suspended: "#fef2f2",
-      Pending: "#fffbeb",
+      Suspended: "#fbeeee",
+      Pending: "#fbf3e8",
     })[$s] || "#f3f4f6"};
   color: ${({ $s }) =>
     ({
-      Active: "#087443",
+      Active: "#2f7a52",
       Inactive: "#374151",
       Suspended: "#b42318",
-      Pending: "#b45309",
+      Pending: "#9a5b16",
     })[$s] || "#374151"};
 `;
 const NameCell = styled.div`
@@ -186,7 +185,7 @@ const ProfilePhoto = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #2c649c, #0254a0);
+  background: #0254a0;
   color: #fff;
   font-size: 0.74rem;
   font-weight: 800;
@@ -201,7 +200,7 @@ const ProfilePhoto = styled.div`
 const Empty = styled.div`
   padding: 38px 18px;
   text-align: center;
-  color: #33425e;
+  color: #3b4a63;
   p {
     margin: 0 0 12px;
     font-size: 0.8rem;
@@ -210,8 +209,8 @@ const Empty = styled.div`
 const Skeleton = styled.div`
   height: 16px;
   width: 100%;
-  border-radius: 6px;
-  background: linear-gradient(90deg, #f0f4f8 25%, #e8eef5 50%, #f0f4f8 75%);
+  border-radius: 4px;
+  background: linear-gradient(90deg, #f2f5f9 25%, #e9eef5 50%, #f2f5f9 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
   @keyframes shimmer {
@@ -240,16 +239,16 @@ const Modal = styled.form`
   max-height: 90vh;
   overflow: auto;
   background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 24px 70px rgba(11, 31, 60, 0.2);
+  border-radius: 8px;
+  box-shadow: 0 18px 42px rgba(13, 34, 68, 0.16);
   animation: ${fadeIn} 0.24s ease;
 `;
-const ModalHeader = styled.div`
+const ModalHeader = styled.div`position:sticky;top:0;z-index:3;background:#fff;
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  border-bottom: 1px solid rgba(13, 34, 68, 0.1);
+  border-bottom: 1px solid #dfe5ec;
   h3 {
     margin: 0;
     color: #0d2244;
@@ -259,10 +258,10 @@ const ModalHeader = styled.div`
     background: none;
     border: 0;
     cursor: pointer;
-    color: #33425e;
+    color: #3b4a63;
     font-size: 18px;
   }
-`;
+& > button{width:30px;height:30px;flex:0 0 30px;display:inline-grid;place-items:center;padding:0;border:1px solid #dfe5ec;border-radius:4px;background:#fff;color:#5d6b80;font-size:.8rem;line-height:1;cursor:pointer;transition:background .15s,color .15s}& > button:hover{background:#f2f5f9;color:#0d2244}`;
 const ModalBody = styled.div`
   padding: 18px 20px;
   display: grid;
@@ -283,12 +282,12 @@ const Field = styled.label`
     width: 100%;
     box-sizing: border-box;
     height: 36px;
-    border: 1px solid rgba(13, 34, 68, 0.16);
-    border-radius: 7px;
+    border: 1px solid #c9d2dd;
+    border-radius: 4px;
     padding: 0 10px;
     font: inherit;
     font-size: 0.78rem;
-    color: #26395d;
+    color: #2a3a55;
     outline: none;
   }
   input:focus,
@@ -321,7 +320,7 @@ const MobileEmployees = styled.div`
 
 const MobileTitle = styled.h2`
   margin: 0 0 2px;
-  color: #071e49;
+  color: #0d2244;
   font-size: 1.18rem;
   font-weight: 800;
 `;
@@ -343,18 +342,18 @@ const MobileSearch = styled.div`
     width: 15px;
     height: 15px;
     transform: translateY(-50%);
-    color: #64748b;
+    color: #5d6b80;
   }
 
   input {
     width: 100%;
     height: 36px;
     box-sizing: border-box;
-    border: 1px solid rgba(13, 34, 68, 0.12);
-    border-radius: 8px;
+    border: 1px solid #c9d2dd;
+    border-radius: 4px;
     padding: 0 9px 0 32px;
     background: #ffffff;
-    color: #071e49;
+    color: #0d2244;
     font: inherit;
     font-size: 0.62rem;
     outline: none;
@@ -364,11 +363,11 @@ const MobileSearch = styled.div`
 const MobileSelect = styled.select`
   width: 100%;
   height: 36px;
-  border: 1px solid rgba(13, 34, 68, 0.12);
-  border-radius: 8px;
+  border: 1px solid #c9d2dd;
+  border-radius: 4px;
   padding: 0 6px;
   background: #ffffff;
-  color: #071e49;
+  color: #0d2244;
   font: inherit;
   font-size: 0.62rem;
   font-weight: 700;
@@ -379,7 +378,7 @@ const MobileAddBtn = styled(PrimaryBtn)`
   width: 100%;
   height: 36px;
   padding: 0 8px;
-  border-radius: 8px;
+  border-radius: 4px;
   font-size: 0.62rem;
   white-space: nowrap;
 `;
@@ -393,10 +392,10 @@ const MobileStatsGrid = styled.div`
 const MobileStatCard = styled.div`
   min-height: 108px;
   padding: 12px 10px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: #ffffff;
-  border: 1px solid rgba(13, 34, 68, 0.07);
-  box-shadow: 0 10px 24px rgba(11, 31, 60, 0.07);
+  border: 1px solid #dfe5ec;
+  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
 
   i {
     width: 34px;
@@ -404,7 +403,7 @@ const MobileStatCard = styled.div`
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: ${({ $bg }) => $bg || "#eaf3fb"};
+    background: ${({ $bg }) => $bg || "#eef4fb"};
     color: ${({ $color }) => $color || "#0254a0"};
     font-style: normal;
     margin-bottom: 10px;
@@ -417,7 +416,7 @@ const MobileStatCard = styled.div`
 
   span {
     display: block;
-    color: #33425e;
+    color: #3b4a63;
     font-size: 0.58rem;
     font-weight: 700;
   }
@@ -425,7 +424,7 @@ const MobileStatCard = styled.div`
   strong {
     display: block;
     margin-top: 6px;
-    color: #071e49;
+    color: #0d2244;
     font-size: 1rem;
     line-height: 1;
   }
@@ -433,7 +432,7 @@ const MobileStatCard = styled.div`
   small {
     display: block;
     margin-top: 7px;
-    color: #64748b;
+    color: #5d6b80;
     font-size: 0.54rem;
   }
 `;
@@ -445,10 +444,10 @@ const MobileEmployeeList = styled.div`
 
 const MobileEmployeeCard = styled.div`
   padding: 14px 16px;
-  border-radius: 14px;
+  border-radius: 8px;
   background: #ffffff;
-  border: 1px solid rgba(13, 34, 68, 0.07);
-  box-shadow: 0 10px 24px rgba(11, 31, 60, 0.07);
+  border: 1px solid #dfe5ec;
+  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
 `;
 
 const MobileEmployeeTop = styled.div`
@@ -470,7 +469,7 @@ const MobileEmployeeName = styled.div`
 
   h3 {
     margin: 0;
-    color: #071e49;
+    color: #0d2244;
     font-size: 0.78rem;
     font-weight: 800;
     line-height: 1.25;
@@ -496,30 +495,30 @@ const MobileEmployeeMeta = styled.div`
   gap: 10px 16px;
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid rgba(13, 34, 68, 0.08);
+  border-top: 1px solid #dfe5ec;
 `;
 
 const MobileMetaItem = styled.div`
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr);
   gap: 8px;
-  color: #071e49;
+  color: #0d2244;
 
   svg {
     width: 14px;
     height: 14px;
-    color: #64748b;
+    color: #5d6b80;
   }
 
   label {
     display: block;
-    color: #64748b;
+    color: #5d6b80;
     font-size: 0.56rem;
   }
 
   span {
     display: block;
-    color: #071e49;
+    color: #0d2244;
     font-size: 0.62rem;
     font-weight: 800;
     overflow: hidden;
@@ -542,9 +541,9 @@ const MobileActionButton = styled.button`
   justify-content: center;
   gap: 5px;
   border: 1px solid ${({ $danger }) => ($danger ? "#fecaca" : "rgba(13, 34, 68, 0.14)")};
-  border-radius: 7px;
+  border-radius: 4px;
   background: #ffffff;
-  color: ${({ $danger }) => ($danger ? "#ef4444" : "#0b66d8")};
+  color: ${({ $danger }) => ($danger ? "#ef4444" : "#0254a0")};
   font: inherit;
   font-size: 0.58rem;
   font-weight: 800;
@@ -860,7 +859,7 @@ export default function TeamManagement() {
                         <span>{user.name}</span>
                       </NameCell>
                     </td>
-                    <td style={{ color: "#33425e", fontWeight: 700 }}>
+                    <td style={{ color: "#3b4a63", fontWeight: 700 }}>
                       {user.employeeId || "-"}
                     </td>
                     <td style={{ color: "#0254a0" }}>{user.email}</td>
@@ -938,19 +937,19 @@ export default function TeamManagement() {
         </MobileToolbar>
 
         <MobileStatsGrid>
-          <MobileStatCard $bg="#eaf3fb" $color="#0254a0">
+          <MobileStatCard $bg="#eef4fb" $color="#0254a0">
             <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /></svg></i>
             <span>Total Employees</span>
             <strong>{employeeStats.total}</strong>
             <small>All registered users</small>
           </MobileStatCard>
-          <MobileStatCard $bg="#dcfce7" $color="#16a34a">
+          <MobileStatCard $bg="#edf6f0" $color="#2f7a52">
             <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="m9 12 2 2 4-4" /></svg></i>
             <span>Active</span>
             <strong>{employeeStats.active}</strong>
             <small>Currently active</small>
           </MobileStatCard>
-          <MobileStatCard $bg="#f3e8ff" $color="#7c3aed">
+          <MobileStatCard $bg="#edf3f8" $color="#2f6690">
             <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="8" r="4" /><path d="M6 21v-2a6 6 0 0 1 12 0v2" /></svg></i>
             <span>Admins</span>
             <strong>{employeeStats.admins}</strong>

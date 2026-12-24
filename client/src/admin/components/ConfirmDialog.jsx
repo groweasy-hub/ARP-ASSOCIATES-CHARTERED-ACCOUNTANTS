@@ -13,23 +13,23 @@ const Overlay = styled.div`
 
 const Box = styled.div`
   background: #fff;
-  border-radius: 16px;
+  border-radius: 8px;
   padding: 32px;
   max-width: 420px;
   width: 100%;
-  box-shadow: 0 24px 80px rgba(11,31,60,0.22);
+  box-shadow: 0 18px 42px rgba(13, 34, 68, 0.16);
   animation: ${scaleIn} 0.25s cubic-bezier(0.22,1,0.36,1);
   font-family: Inter, sans-serif;
 
   h3 { margin: 0 0 10px; color: #0d2244; font-size: 1.1rem; }
-  p { margin: 0 0 24px; color: #33425e; font-size: 0.875rem; line-height: 1.6; }
+  p { margin: 0 0 24px; color: #3b4a63; font-size: 0.875rem; line-height: 1.6; }
 `;
 
 const Actions = styled.div`display: flex; gap: 12px; justify-content: flex-end;`;
 
 const Btn = styled.button`
   padding: 10px 22px;
-  border-radius: 8px;
+  border-radius: 4px;
   font-size: 0.875rem;
   font-weight: 600;
   font-family: Inter, sans-serif;

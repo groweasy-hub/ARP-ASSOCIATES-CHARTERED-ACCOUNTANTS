@@ -6,6 +6,7 @@ import { toast } from "../components/Toast";
 import { useAuth } from "../context/AuthContext";
 import { roleLabel } from "../permissions";
 
+import { pageHeaderCss } from "../styles/sita";
 const fadeUp = keyframes`from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}`;
 
 const Page = styled.div`
@@ -19,25 +20,11 @@ const Page = styled.div`
 `;
 
 const Header = styled.div`
-  margin-bottom: 12px;
-
-  h2 {
-    margin: 0 0 4px;
-    color: #0d2244;
-    font-size: 1.08rem;
-    font-weight: 700;
-  }
-
-  p {
-    margin: 0;
-    color: #33425e;
-    font-size: 0.78rem;
-    line-height: 1.5;
-  }
-
+  ${pageHeaderCss}
   @media (max-width: 768px) {
     display: none;
   }
+
 `;
 
 const MobileHeader = styled.div`
@@ -50,14 +37,14 @@ const MobileHeader = styled.div`
 
     h2 {
       margin: 0;
-      color: #071e49;
+      color: #0d2244;
       font-size: 1.18rem;
       font-weight: 800;
     }
 
     p {
       margin: 0;
-      color: #33425e;
+      color: #3b4a63;
       font-size: 0.7rem;
       line-height: 1.45;
     }
@@ -66,15 +53,15 @@ const MobileHeader = styled.div`
 
 const Card = styled.form`
   background: #ffffff;
-  border: 1px solid rgba(13, 34, 68, 0.08);
-  border-radius: 10px;
-  box-shadow: 0 2px 10px rgba(11, 31, 60, 0.06);
+  border: 1px solid #dfe5ec;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
   padding: 14px;
   animation: ${fadeUp} 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 
   @media (max-width: 768px) {
-    border-radius: 14px;
-    box-shadow: 0 8px 24px rgba(11, 31, 60, 0.06);
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
     padding: 16px;
   }
 `;
@@ -86,7 +73,7 @@ const CardTitle = styled.div`
   gap: 12px;
   padding-bottom: 10px;
   margin-bottom: 12px;
-  border-bottom: 1px solid rgba(13, 34, 68, 0.08);
+  border-bottom: 1px solid #dfe5ec;
 
   h3 {
     margin: 0;
@@ -98,7 +85,7 @@ const CardTitle = styled.div`
   span {
     display: block;
     margin-top: 3px;
-    color: #33425e;
+    color: #3b4a63;
     font-size: 0.7rem;
   }
 
@@ -119,9 +106,9 @@ const ProfileRow = styled.div`
     gap: 10px;
     margin-bottom: 18px;
     padding: 18px 12px;
-    border-radius: 14px;
-    background: linear-gradient(180deg, #f6fbff 0%, #ffffff 100%);
-    border: 1px solid rgba(13, 34, 68, 0.08);
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px solid #dfe5ec;
     text-align: center;
   }
 `;
@@ -135,7 +122,7 @@ const Avatar = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #2c649c, #0254a0);
+  background: #0254a0;
   color: #ffffff;
   font-size: 1rem;
   font-weight: 800;
@@ -151,7 +138,7 @@ const Avatar = styled.div`
     width: 82px;
     height: 82px;
     flex-basis: 82px;
-    box-shadow: 0 10px 24px rgba(2, 84, 160, 0.16);
+    box-shadow: none;
     font-size: 1.6rem;
   }
 `;
@@ -165,7 +152,7 @@ const ProfileIdentity = styled.div`
 
   p {
     margin: 0;
-    color: #33425e;
+    color: #3b4a63;
     font-size: 0.76rem;
   }
 
@@ -174,15 +161,15 @@ const ProfileIdentity = styled.div`
     margin-top: 5px;
     padding: 3px 9px;
     border-radius: 999px;
-    background: #ecfdf3;
-    color: #087443;
+    background: #edf6f0;
+    color: #2f7a52;
     font-size: 0.68rem;
     font-weight: 800;
   }
 
   @media (max-width: 768px) {
     h3 {
-      color: #071e49;
+      color: #0d2244;
       font-size: 1rem;
       font-weight: 800;
     }
@@ -209,7 +196,7 @@ const MobileLogoutButton = styled.button`
     margin: 0;
     padding: 0 12px;
     border: 1px solid rgba(180, 35, 24, 0.36);
-    border-radius: 10px;
+    border-radius: 8px;
     background: #ffffff;
     color: #b42318;
     font: inherit;
@@ -237,9 +224,9 @@ const DetailGrid = styled.div`
 const Detail = styled.div`
   min-height: 44px;
   padding: 8px 10px;
-  border: 1px solid rgba(13, 34, 68, 0.08);
+  border: 1px solid #dfe5ec;
   border-radius: 8px;
-  background: #f8fbff;
+  background: #f6f8fb;
 
   label {
     display: block;
@@ -298,8 +285,8 @@ const Field = styled.label`
   input {
     width: 100%;
     box-sizing: border-box;
-    border: 1px solid rgba(13, 34, 68, 0.16);
-    border-radius: 7px;
+    border: 1px solid #c9d2dd;
+    border-radius: 4px;
     padding: 9px 11px;
     color: #0d2244;
     font: inherit;
@@ -319,7 +306,7 @@ const Field = styled.label`
     font-size: 0.64rem;
 
     input {
-      border-radius: 9px;
+      border-radius: 4px;
       font-size: 0.7rem;
       padding: 10px 11px;
     }
@@ -351,9 +338,9 @@ const Actions = styled.div`
 const Button = styled.button`
   min-height: 36px;
   border: ${({ $secondary }) => ($secondary ? "1px solid rgba(13,34,68,.16)" : "0")};
-  border-radius: 7px;
+  border-radius: 4px;
   padding: 0 14px;
-  background: ${({ $secondary }) => ($secondary ? "#ffffff" : "linear-gradient(135deg, #2c649c, #0254a0)")};
+  background: ${({ $secondary }) => ($secondary ? "#ffffff" : "#0254a0")};
   color: ${({ $secondary }) => ($secondary ? "#0d2244" : "#ffffff")};
   font: inherit;
   font-size: 0.78rem;
@@ -362,8 +349,8 @@ const Button = styled.button`
   transition: transform 160ms, box-shadow 160ms, opacity 160ms;
 
   &:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: 0 8px 20px rgba(2, 84, 160, 0.14);
+    transform: none;
+    box-shadow: none;
   }
 
   &:disabled {
@@ -373,7 +360,7 @@ const Button = styled.button`
 
   @media (max-width: 768px) {
     min-height: 42px;
-    border-radius: 10px;
+    border-radius: 8px;
     font-size: 0.72rem;
   }
 `;

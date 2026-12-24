@@ -31,10 +31,10 @@ const Item = styled.div`
   max-width: 360px;
   padding: 14px 18px;
   background: #fff;
-  border-radius: 10px;
-  box-shadow: 0 8px 32px rgba(11,31,60,0.18);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
   border-left: 4px solid ${({ $type }) =>
-    $type === "success" ? "#087443" : $type === "error" ? "#b42318" : "#0254a0"};
+    $type === "success" ? "#2f7a52" : $type === "error" ? "#b42318" : "#0254a0"};
   pointer-events: all;
   animation: ${({ $exiting }) =>
     $exiting
@@ -42,7 +42,7 @@ const Item = styled.div`
       : css`${slideIn} 0.3s cubic-bezier(0.22,1,0.36,1) forwards`};
 
   span { flex: 1; font-size: 0.875rem; color: #0d2244; font-family: Inter, sans-serif; line-height: 1.4; }
-  button { background: none; border: none; cursor: pointer; color: #33425e; font-size: 16px; padding: 0; line-height: 1; }
+  button { background: none; border: none; cursor: pointer; color: #3b4a63; font-size: 16px; padding: 0; line-height: 1; }
 
   @media (max-width: 480px) {
     width: 100%;

@@ -45,9 +45,15 @@ const serialize = (item) => ({
   updatedAt: item.updatedAt,
 });
 
+// Invalid or missing dates fall back to the current month so far.
+const validDate = (value) => {
+  const d = value ? new Date(value) : null;
+  return d && !Number.isNaN(d.getTime()) ? d : null;
+};
+
 const parseDateRange = (from, to) => {
-  const start = from ? new Date(from) : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-  const end = to ? new Date(to) : new Date();
+  const start = validDate(from) || new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  const end = validDate(to) || new Date();
   start.setHours(0, 0, 0, 0);
   end.setHours(23, 59, 59, 999);
   return { start, end };

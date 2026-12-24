@@ -60,7 +60,7 @@ exports.listUsers = async (req, res, next) => {
     if (role) filter.role = role;
     if (status) filter.status = status;
     if (search) {
-      const regex = new RegExp(search, "i");
+      const regex = new RegExp(String(search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
       filter.$or = [{ firstName: regex }, { lastName: regex }, { email: regex }, { employeeId: regex }, { department: regex }];
     }
     const users = await Admin.find(filter).sort({ createdAt: -1 });

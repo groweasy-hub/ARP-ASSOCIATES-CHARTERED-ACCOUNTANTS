@@ -5,6 +5,27 @@ const GlobalStyles = createGlobalStyle`
     box-sizing: border-box;
   }
 
+  /* Public site: the header floats transparently over the top of each page. */
+  :root {
+    --site-header-h: 80px;
+
+    @media (max-width: ${({ theme }) => theme.breakpoints.xl}) {
+      --site-header-h: 76px;
+    }
+
+    @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
+      --site-header-h: 64px;
+    }
+  }
+
+  /* A page's top section reaches up behind the header so its colour shows through.
+     The transparent border adds exactly the header's height without moving content. */
+  [data-page-hero] {
+    border-top: var(--site-header-h) solid transparent;
+    /* !important: each hero sets "background" shorthand, which would reset the origin. */
+    background-origin: border-box !important;
+  }
+
   html {
     min-width: ${({ theme }) => theme.breakpoints.lg};
     scroll-behavior: smooth;
@@ -51,6 +72,24 @@ const GlobalStyles = createGlobalStyle`
   html.admin-route *::before,
   html.admin-route *::after {
     font-weight: 400 !important;
+  }
+
+  /* Sita-style hierarchy: body copy stays regular, headings and labels semibold. */
+  html.admin-route h1,
+  html.admin-route h2,
+  html.admin-route h3,
+  html.admin-route h4,
+  html.admin-route th,
+  html.admin-route strong,
+  html.admin-route b,
+  html.admin-route [data-weight="semibold"] {
+    font-weight: 600 !important;
+    letter-spacing: -0.01em;
+  }
+
+  html.admin-route body {
+    background: #f6f8fb;
+    color: #0d2244;
   }
 
   html.admin-route,

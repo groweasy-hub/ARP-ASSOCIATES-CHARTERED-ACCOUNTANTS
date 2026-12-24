@@ -72,12 +72,16 @@ function Team() {
               <strong>{partner.role}</strong>
               <p>{partner.text}</p>
             </div>
-            <LinkedInLink
-              href={partner.linkedIn}
-              aria-label={`${partner.name} LinkedIn`}
-            >
-              <FontAwesomeIcon icon={faLinkedinIn} />
-            </LinkedInLink>
+            {isProfileLink(partner.linkedIn) && (
+              <LinkedInLink
+                href={partner.linkedIn}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${partner.name} on LinkedIn (opens in a new tab)`}
+              >
+                <FontAwesomeIcon icon={faLinkedinIn} />
+              </LinkedInLink>
+            )}
           </PartnerCard>
         ))}
       </PartnerGrid>
@@ -113,12 +117,16 @@ function Team() {
                   <h3>{member.name}</h3>
                   <p>{member.role}</p>
                 </div>
-                <LinkedInLink
-                  href={member.linkedIn}
-                  aria-label={`${member.name} LinkedIn`}
-                >
-                  <FontAwesomeIcon icon={faLinkedinIn} />
-                </LinkedInLink>
+                {isProfileLink(member.linkedIn) && (
+                  <LinkedInLink
+                    href={member.linkedIn}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${member.name} on LinkedIn (opens in a new tab)`}
+                  >
+                    <FontAwesomeIcon icon={faLinkedinIn} />
+                  </LinkedInLink>
+                )}
               </MemberItem>
             ))}
           </TeamCard>
@@ -139,5 +147,8 @@ function Team() {
     </TeamPage>
   );
 }
+
+// Only real profile pages get an icon; placeholders ("#", linkedin.com home) are hidden.
+const isProfileLink = (url) => /^https:\/\/(www\.)?linkedin\.com\/(in|company)\/[^/]+/i.test(String(url || ""));
 
 export default Team;

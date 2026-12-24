@@ -51,7 +51,7 @@ function ServiceDetail() {
 
   if (!service) {
     return (
-      <ServiceDetailPage>
+      <ServiceDetailPage style={{ paddingTop: "calc(var(--site-header-h) + 48px)" }}>
         <NotFoundPanel>
           <SectionTitle>Service not found</SectionTitle>
           <SectionIntro>

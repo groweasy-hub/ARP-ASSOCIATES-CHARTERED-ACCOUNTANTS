@@ -12,7 +12,7 @@ export const AboutPage = styled.section`
   }
 `;
 
-export const AboutHero = styled.div`
+export const AboutHero = styled.div.attrs({ "data-page-hero": "" })`
   position: relative;
   display: grid;
   justify-items: center;

@@ -6,18 +6,17 @@ import Pagination from "../components/Pagination";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { toast } from "../components/Toast";
 
+import { pageHeaderCss } from "../styles/sita";
 const fadeIn = keyframes`from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}`;
 
 const PageHeader = styled.div`
-  display: flex; align-items: center; justify-content: space-between;
-  flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
-  h2 { margin: 0; color: #0d2244; font-size: 1.08rem; font-weight: 700; }
+  ${pageHeaderCss}
 `;
 
 const ExportBtn = styled.button`
   display: flex; align-items: center; gap: 8px;
-  padding: 8px 14px; border-radius: 7px;
-  background: linear-gradient(135deg,#2c649c,#0254a0);
+  padding: 8px 14px; border-radius: 4px;
+  background: #0254a0;
   color: #fff; border: none; font-size: 0.78rem; font-weight: 600;
   font-family: inherit; cursor: pointer; transition: opacity 150ms;
   &:hover { opacity: 0.88; }
@@ -30,22 +29,22 @@ const Toolbar = styled.div`
 
 const SearchInput = styled.input`
   flex: 1; min-width: 180px; height: 36px; padding: 0 11px;
-  border: 1.5px solid rgba(13,34,68,0.16); border-radius: 7px;
-  font: inherit; font-size: 0.78rem; color: #26395d; background: #fff; outline: none;
+  border: 1.5px solid rgba(13,34,68,0.16); border-radius: 4px;
+  font: inherit; font-size: 0.78rem; color: #2a3a55; background: #fff; outline: none;
   &:focus { border-color: #0254a0; }
 `;
 
 const Select = styled.select`
-  height: 36px; padding: 0 10px; border-radius: 7px;
+  height: 36px; padding: 0 10px; border-radius: 4px;
   border: 1.5px solid rgba(13,34,68,0.16); background: #fff;
-  font: inherit; font-size: 0.78rem; color: #26395d; outline: none; cursor: pointer;
+  font: inherit; font-size: 0.78rem; color: #2a3a55; outline: none; cursor: pointer;
   &:focus { border-color: #0254a0; }
 `;
 
 const TableWrap = styled.div`
-  background: #fff; border-radius: 10px;
-  box-shadow: 0 2px 10px rgba(11,31,60,0.06);
-  border: 1px solid rgba(13,34,68,0.07);
+  background: #fff; border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
+  border: 1px solid #dfe5ec;
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
@@ -55,34 +54,34 @@ const TableWrap = styled.div`
 
 const Table = styled.table`
   width: 100%; min-width: 680px; border-collapse: collapse; font-size: 0.78rem;
-  th { padding: 9px 11px; text-align: left; color: #33425e; font-weight: 600; font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.04em; background: #f6fbff; border-bottom: 1px solid rgba(13,34,68,0.08); white-space: nowrap; }
-  td { padding: 9px 11px; color: #0d2244; border-bottom: 1px solid rgba(13,34,68,0.06); vertical-align: middle; }
+  th { padding: 9px 11px; text-align: left; color: #3b4a63; font-weight: 600; font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.04em; background: #f2f5f9; border-bottom: 1px solid #dfe5ec; white-space: nowrap; }
+  td { padding: 9px 11px; color: #0d2244; border-bottom: 1px solid #dfe5ec; vertical-align: middle; }
   tr:last-child td { border-bottom: 0; }
-  tr:hover td { background: #f9fbff; }
+  tr:hover td { background: #f6f8fb; }
 `;
 
 const ActionBtn = styled.button`
-  padding: 5px 9px; border-radius: 6px; font-size: 0.7rem; font-weight: 600;
+  padding: 5px 9px; border-radius: 4px; font-size: 0.7rem; font-weight: 600;
   font-family: inherit; cursor: pointer; border: 1px solid;
   transition: all 150ms;
   ${({ $variant }) =>
     $variant === "danger"
       ? "border-color:#b42318;color:#b42318;background:#fff;&:hover{background:#b42318;color:#fff;}"
-      : "border-color:rgba(13,34,68,0.2);color:#0d2244;background:#fff;&:hover{background:#f6fbff;}"}
+      : "border-color:rgba(13,34,68,0.2);color:#0d2244;background:#fff;&:hover{background:#f2f5f9;}"}
 `;
 
 const Actions = styled.div`display: flex; gap: 6px; flex-wrap: wrap;`;
 
 const Skeleton = styled.div`
   height: ${({ $h }) => $h || "16px"}; width: ${({ $w }) => $w || "100%"};
-  background: linear-gradient(90deg,#f0f4f8 25%,#e8eef5 50%,#f0f4f8 75%);
-  background-size: 200% 100%; border-radius: 6px;
+  background: linear-gradient(90deg,#f2f5f9 25%,#e9eef5 50%,#f2f5f9 75%);
+  background-size: 200% 100%; border-radius: 4px;
   animation: shimmer 1.4s infinite;
   @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 `;
 
 const Empty = styled.div`
-  text-align: center; padding: 38px 18px; color: #33425e;
+  text-align: center; padding: 38px 18px; color: #3b4a63;
   svg { width: 38px; height: 38px; color: #c5d4e8; margin-bottom: 10px; }
   p { margin: 0; font-size: 0.8rem; }
 `;
@@ -97,27 +96,27 @@ const ModalOverlay = styled.div`
 `;
 
 const Modal = styled.div`
-  background: #fff; border-radius: 12px; width: 100%; max-width: 540px;
+  background: #fff; border-radius: 8px; width: 100%; max-width: 540px;
   max-height: 90vh; overflow-y: auto;
-  box-shadow: 0 24px 80px rgba(11,31,60,0.22);
+  box-shadow: 0 18px 42px rgba(13, 34, 68, 0.16);
   animation: ${fadeIn} 0.25s cubic-bezier(0.22,1,0.36,1);
 `;
 
-const ModalHeader = styled.div`
+const ModalHeader = styled.div`position:sticky;top:0;z-index:3;background:#fff;
   display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 20px; border-bottom: 1px solid rgba(13,34,68,0.1);
+  padding: 16px 20px; border-bottom: 1px solid #dfe5ec;
   h3 { margin: 0; color: #0d2244; font-size: 0.95rem; font-weight: 700; }
-  button { background: none; border: none; cursor: pointer; color: #33425e; font-size: 18px; line-height: 1; padding: 0; }
-`;
+  button { background: none; border: none; cursor: pointer; color: #3b4a63; font-size: 18px; line-height: 1; padding: 0; }
+& > button{width:30px;height:30px;flex:0 0 30px;display:inline-grid;place-items:center;padding:0;border:1px solid #dfe5ec;border-radius:4px;background:#fff;color:#5d6b80;font-size:.8rem;line-height:1;cursor:pointer;transition:background .15s,color .15s}& > button:hover{background:#f2f5f9;color:#0d2244}`;
 
 const ModalBody = styled.div`padding: 18px 20px;`;
 
 const DetailRow = styled.div`
   display: grid; grid-template-columns: 130px 1fr; gap: 8px;
-  padding: 8px 0; border-bottom: 1px solid rgba(13,34,68,0.07);
+  padding: 8px 0; border-bottom: 1px solid #dfe5ec;
   font-size: 0.78rem;
   &:last-child { border-bottom: 0; }
-  label { color: #33425e; font-weight: 600; }
+  label { color: #3b4a63; font-weight: 600; }
   span { color: #0d2244; line-height: 1.55; word-break: break-word; }
 `;
 
@@ -127,23 +126,23 @@ const ModalField = styled.div`
 `;
 
 const ModalSelect = styled.select`
-  width: 100%; height: 38px; padding: 0 10px; border-radius: 7px;
+  width: 100%; height: 38px; padding: 0 10px; border-radius: 4px;
   border: 1.5px solid rgba(13,34,68,0.16); background: #fff;
-  font: inherit; font-size: 0.78rem; color: #26395d; outline: none;
+  font: inherit; font-size: 0.78rem; color: #2a3a55; outline: none;
   &:focus { border-color: #0254a0; }
 `;
 
 const ModalTextarea = styled.textarea`
-  width: 100%; padding: 10px 12px; border-radius: 7px;
+  width: 100%; padding: 10px 12px; border-radius: 4px;
   border: 1.5px solid rgba(13,34,68,0.16); background: #fff;
-  font: inherit; font-size: 0.78rem; color: #26395d; outline: none;
+  font: inherit; font-size: 0.78rem; color: #2a3a55; outline: none;
   resize: vertical; box-sizing: border-box;
   &:focus { border-color: #0254a0; }
 `;
 
 const SaveBtn = styled.button`
-  margin-top: 14px; padding: 8px 18px; border-radius: 7px;
-  background: linear-gradient(135deg,#2c649c,#0254a0); color: #fff;
+  margin-top: 14px; padding: 8px 18px; border-radius: 4px;
+  background: #0254a0; color: #fff;
   border: none; font-size: 0.78rem; font-weight: 600; font-family: inherit;
   cursor: pointer; transition: opacity 150ms;
   &:hover { opacity: 0.88; }
@@ -167,7 +166,7 @@ const MobileLeads = styled.div`
 
 const MobileTitle = styled.h2`
   margin: 0 0 2px;
-  color: #071e49;
+  color: #0d2244;
   font-size: 1.18rem;
   font-weight: 800;
 `;
@@ -182,22 +181,22 @@ const MobileSearch = styled.div`
     width: 18px;
     height: 18px;
     transform: translateY(-50%);
-    color: #64748b;
+    color: #5d6b80;
   }
 
   input {
     width: 100%;
     height: 50px;
     box-sizing: border-box;
-    border: 1px solid rgba(13,34,68,0.12);
-    border-radius: 10px;
+    border: 1px solid #c9d2dd;
+    border-radius: 4px;
     padding: 0 14px 0 44px;
     background: #ffffff;
-    color: #071e49;
+    color: #0d2244;
     font: inherit;
     font-size: 0.78rem;
     outline: none;
-    box-shadow: 0 8px 20px rgba(11,31,60,0.04);
+    box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
   }
 `;
 
@@ -209,11 +208,11 @@ const MobileFilterRow = styled.div`
   select {
     width: 100%;
     height: 36px;
-    border: 1px solid rgba(13,34,68,0.12);
-    border-radius: 8px;
+    border: 1px solid #c9d2dd;
+    border-radius: 4px;
     padding: 0 4px;
     background: #ffffff;
-    color: #071e49;
+    color: #0d2244;
     font: inherit;
     font-size: 0.56rem;
     font-weight: 700;
@@ -226,7 +225,7 @@ const MobileExport = styled(ExportBtn)`
   justify-content: center;
   gap: 4px;
   padding: 0 5px;
-  border-radius: 8px;
+  border-radius: 4px;
   font-size: 0.55rem;
   white-space: nowrap;
 
@@ -246,18 +245,18 @@ const MobileStatGrid = styled.div`
 const MobileStatCard = styled.div`
   min-height: 84px;
   padding: 12px;
-  border-radius: 14px;
+  border-radius: 8px;
   background: #ffffff;
-  border: 1px solid rgba(13,34,68,0.07);
-  box-shadow: 0 10px 24px rgba(11,31,60,0.07);
+  border: 1px solid #dfe5ec;
+  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
 
   i {
     width: 36px;
     height: 36px;
     display: grid;
     place-items: center;
-    border-radius: 11px;
-    background: ${({ $bg }) => $bg || "#eaf3fb"};
+    border-radius: 8px;
+    background: ${({ $bg }) => $bg || "#eef4fb"};
     color: ${({ $color }) => $color || "#0254a0"};
     font-style: normal;
     margin-bottom: 8px;
@@ -270,7 +269,7 @@ const MobileStatCard = styled.div`
 
   span {
     display: block;
-    color: #071e49;
+    color: #0d2244;
     font-size: 0.64rem;
     font-weight: 800;
   }
@@ -278,17 +277,17 @@ const MobileStatCard = styled.div`
   strong {
     display: block;
     margin-top: 4px;
-    color: #071e49;
+    color: #0d2244;
     font-size: 1rem;
   }
 `;
 
 const MobileLeadCard = styled.div`
   padding: 18px;
-  border-radius: 16px;
+  border-radius: 8px;
   background: #ffffff;
-  border: 1px solid rgba(13,34,68,0.07);
-  box-shadow: 0 10px 24px rgba(11,31,60,0.07);
+  border: 1px solid #dfe5ec;
+  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
 `;
 
 const MobileLeadTop = styled.div`
@@ -301,10 +300,10 @@ const MobileLeadTop = styled.div`
 const MobileAvatar = styled.div`
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: 4px;
   display: grid;
   place-items: center;
-  background: #eaf3fb;
+  background: #eef4fb;
   color: #0254a0;
   font-size: 1.1rem;
   font-weight: 800;
@@ -315,7 +314,7 @@ const MobileLeadName = styled.div`
 
   h3 {
     margin: 0;
-    color: #071e49;
+    color: #0d2244;
     font-size: 0.84rem;
     font-weight: 800;
     line-height: 1.3;
@@ -335,7 +334,7 @@ const MobileLeadName = styled.div`
 
 const MobilePhone = styled.div`
   margin-top: 9px;
-  color: #071e49;
+  color: #0d2244;
   font-size: 0.74rem;
 `;
 
@@ -344,18 +343,18 @@ const MobileLeadMeta = styled.div`
   gap: 11px;
   margin-top: 14px;
   padding-top: 14px;
-  border-top: 1px solid rgba(13,34,68,0.08);
+  border-top: 1px solid #dfe5ec;
 `;
 
 const MobileMetaRow = styled.div`
   display: grid;
   grid-template-columns: 88px minmax(0, 1fr);
   gap: 10px;
-  color: #071e49;
+  color: #0d2244;
   font-size: 0.74rem;
 
   label {
-    color: #64748b;
+    color: #5d6b80;
     font-weight: 700;
   }
 
@@ -376,7 +375,7 @@ const MobileCardActions = styled.div`
   button {
     min-width: 74px;
     height: 34px;
-    border-radius: 7px;
+    border-radius: 4px;
     background: #ffffff;
     font: inherit;
     font-size: 0.68rem;
@@ -386,8 +385,8 @@ const MobileCardActions = styled.div`
 `;
 
 const MobileViewBtn = styled.button`
-  border: 1px solid #0b66d8;
-  color: #0b66d8;
+  border: 1px solid #0254a0;
+  color: #0254a0;
 `;
 
 const MobileDeleteBtn = styled.button`
@@ -436,6 +435,18 @@ export default function Leads() {
     setSelected(lead);
     setEditStatus(lead.status);
     setEditNotes(lead.notes || "");
+    if (!lead.isRead) markLeadRead(lead);
+  };
+
+  // Viewing a lead marks it read, which removes it from the sidebar count.
+  const markLeadRead = async (lead) => {
+    setLeads((prev) => prev.map((l) => (l._id === lead._id ? { ...l, isRead: true } : l)));
+    const res = await api.patch(`/leads/${lead._id}`, { isRead: true });
+    if (res?.success) {
+      window.dispatchEvent(new Event("arp:refresh-nav-counts"));
+    } else {
+      setLeads((prev) => prev.map((l) => (l._id === lead._id ? { ...l, isRead: false } : l)));
+    }
   };
 
   const handleSave = async () => {
@@ -458,7 +469,10 @@ export default function Leads() {
 
   const handleExport = () => {
     const q = new URLSearchParams({ ...(status !== "All" && { status }) });
-    api.downloadCSV(`/leads/export/csv?${q}`).catch(() => toast.error("Export failed"));
+    api.downloadCSV(`/leads/export/csv?${q}`).then((res) => {
+      if (res?.success) toast.success("Leads exported");
+      else toast.error(res?.message || "Export failed");
+    });
   };
 
   const unreadCount = leads.filter((lead) => !lead.isRead).length;
@@ -468,7 +482,7 @@ export default function Leads() {
     <>
     <DesktopLeads>
       <PageHeader>
-        <h2>Leads Management</h2>
+        <div><h2>Leads Management</h2><p>Enquiries from the website contact form, with status and follow-up.</p></div>
         <ExportBtn onClick={handleExport}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           Export CSV
@@ -510,9 +524,9 @@ export default function Leads() {
                     <td style={{ color: "#0254a0" }}>{l.email}</td>
                     <td>{l.phone}</td>
                     <td>{l.subject}</td>
-                    <td style={{ color: "#33425e", maxWidth: 180 }}>{l.message.slice(0, 60)}{l.message.length > 60 ? "…" : ""}</td>
+                    <td style={{ color: "#3b4a63", maxWidth: 180 }}>{l.message.slice(0, 60)}{l.message.length > 60 ? "…" : ""}</td>
                     <td><StatusBadge status={l.status} /></td>
-                    <td style={{ color: "#33425e", fontSize: "0.8rem", whiteSpace: "nowrap" }}>
+                    <td style={{ color: "#3b4a63", fontSize: "0.8rem", whiteSpace: "nowrap" }}>
                       {new Date(l.createdAt).toLocaleDateString("en-IN")}<br />
                       <span style={{ fontSize: "0.72rem" }}>{new Date(l.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span>
                     </td>
@@ -602,17 +616,17 @@ export default function Leads() {
         </MobileExport>
       </MobileFilterRow>
       <MobileStatGrid>
-        <MobileStatCard $bg="#eaf3fb" $color="#0254a0">
+        <MobileStatCard $bg="#eef4fb" $color="#0254a0">
           <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg></i>
           <span>Total Leads</span>
           <strong>{total}</strong>
         </MobileStatCard>
-        <MobileStatCard $bg="#dcfce7" $color="#16a34a">
+        <MobileStatCard $bg="#edf6f0" $color="#2f7a52">
           <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9"/></svg></i>
           <span>New Leads</span>
           <strong>{newCount}</strong>
         </MobileStatCard>
-        <MobileStatCard $bg="#f3e8ff" $color="#7c3aed">
+        <MobileStatCard $bg="#edf3f8" $color="#2f6690">
           <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></i>
           <span>Unread</span>
           <strong>{unreadCount}</strong>
