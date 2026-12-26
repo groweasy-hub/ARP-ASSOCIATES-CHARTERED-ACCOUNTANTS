@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import styled, { keyframes } from "styled-components";
+import styled, { css, keyframes } from "styled-components";
 import api from "../api";
 import { useAuth } from "../context/AuthContext";
 import { roleLabel } from "../permissions";
@@ -55,8 +55,14 @@ const Sidebar = styled.aside`
     box-shadow: ${({ $open, theme }) => ($open ? theme.shadows.xl : "none")};
   }
 
+  /* Phones: opened from the bottom bar's "More" as a drawer above the header and bar */
   @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
-    display: none;
+    z-index: ${({ theme }) => theme.zIndex.overlay + 1};
+    max-width: 86vw;
+    visibility: ${({ $open }) => ($open ? "visible" : "hidden")};
+    transition:
+      transform 200ms ease,
+      visibility 200ms;
   }
 `;
 
@@ -542,6 +548,10 @@ const Overlay = styled.div`
     z-index: ${({ theme }) => theme.zIndex.overlay - 101};
     background: ${({ theme }) => theme.colors.overlay};
   }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
+    z-index: ${({ theme }) => theme.zIndex.overlay};
+  }
 `;
 
 const Content = styled.main`
@@ -599,27 +609,47 @@ const MobileBottomNav = styled.nav`
   }
 `;
 
-const BottomNavItem = styled(NavLink)`
+const bottomItemStyles = css`
   position: relative;
   display: grid;
   min-width: 0;
   place-items: center;
   gap: 4px;
   padding: 4px 0;
+  border: 0;
   border-radius: ${({ theme }) => theme.radius.md};
+  background: transparent;
   color: ${({ theme }) => theme.colors.subtle};
+  font: inherit;
   font-size: 0.68rem;
   text-decoration: none;
+  cursor: pointer;
 
   svg {
     width: 20px;
     height: 20px;
   }
 
-  &.active {
+  > span:last-child {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &.active,
+  &[aria-expanded="true"] {
     color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) => theme.colors.primarySoft};
   }
+`;
+
+const BottomNavItem = styled(NavLink)`
+  ${bottomItemStyles}
+`;
+
+const BottomNavButton = styled.button`
+  ${bottomItemStyles}
 `;
 
 const BottomIconWrap = styled.span`
@@ -714,14 +744,11 @@ const navSections = [
 
 const navLinks = navSections.flatMap((section) => section.items);
 
-const mobileLinksByRole = (role) => {
-  const pick = (to) => navLinks.find((item) => item.to === to);
-  const base = ["/admin/dashboard", "/admin/leads", "/admin/clients", "/admin/tasks"];
-  const paths = ["SUPER_ADMIN", "ADMIN", "MANAGER"].includes(role)
-    ? [...base, "/admin/employees", "/admin/reminders"]
-    : [...base, "/admin/reminders"];
-  return paths.map(pick).filter(Boolean);
-};
+// Phone bottom bar. Everything else (Reminders, Notifications, Employees, Settings,
+// Sign out) is in the drawer opened by the bar's "More" button.
+const MOBILE_BAR_PATHS = ["/admin/dashboard", "/admin/leads", "/admin/clients", "/admin/tasks", "/admin/invoices"];
+const mobileLinks = MOBILE_BAR_PATHS.map((to) => navLinks.find((item) => item.to === to)).filter(Boolean);
+const MOBILE_LABELS = { Dashboard: "Home", "Client Management": "Clients" };
 
 const pageTitle = (pathname) => {
   const path = pathname.replace(/\/+$/, "") || "/";
@@ -753,9 +780,21 @@ export default function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const adminIdentity = admin?.id || admin?._id || admin?.email || "";
-  const mobileLinks = mobileLinksByRole(admin?.role);
   const touchStartRef = useRef(null);
   const title = pageTitle(location.pathname);
+  // The drawer (tablet menu, phone "More") always shows labels, even if the desktop rail is collapsed.
+  const railCollapsed = collapsed && !sidebarOpen;
+
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!sidebarOpen) return undefined;
+    const onKey = (event) => event.key === "Escape" && setSidebarOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sidebarOpen]);
   const initial =
     admin?.name?.[0]?.toUpperCase() || admin?.email?.[0]?.toUpperCase() || "A";
 
@@ -870,12 +909,12 @@ export default function AdminLayout() {
   return (
     <Shell onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
       <Overlay $open={sidebarOpen} onClick={() => setSidebarOpen(false)} />
-      <Sidebar $open={sidebarOpen} $collapsed={collapsed} aria-label="Primary navigation">
-        <Brand $collapsed={collapsed}>
+      <Sidebar $open={sidebarOpen} $collapsed={railCollapsed} aria-label="Primary navigation">
+        <Brand $collapsed={railCollapsed}>
           <BrandMark>
             <img src="/images/ca-logo.png" alt="" />
           </BrandMark>
-          {!collapsed && (
+          {!railCollapsed && (
             <BrandText>
               <strong>ARP Associates</strong>
               <span>Admin workspace</span>
@@ -886,7 +925,7 @@ export default function AdminLayout() {
         <Nav>
           {navSections.map((section, index) => (
             <Section $first={index === 0} key={section.title}>
-              {!collapsed && <SectionTitle>{section.title}</SectionTitle>}
+              {!railCollapsed && <SectionTitle>{section.title}</SectionTitle>}
               <NavList>
                 {section.items.map((item) => {
                   const count = badgeFor(item.to);
@@ -894,13 +933,13 @@ export default function AdminLayout() {
                     <NavItem
                       key={item.to}
                       to={item.to}
-                      $collapsed={collapsed}
-                      title={collapsed ? item.label : undefined}
+                      $collapsed={railCollapsed}
+                      title={railCollapsed ? item.label : undefined}
                       onClick={() => setSidebarOpen(false)}
                     >
                       {item.icon}
-                      {!collapsed && <NavLabel>{item.label}</NavLabel>}
-                      {count > 0 && (collapsed ? <RailDot /> : <CountBadge>{count}</CountBadge>)}
+                      {!railCollapsed && <NavLabel>{item.label}</NavLabel>}
+                      {count > 0 && (railCollapsed ? <RailDot /> : <CountBadge>{count}</CountBadge>)}
                     </NavItem>
                   );
                 })}
@@ -912,21 +951,21 @@ export default function AdminLayout() {
         <SidebarFooter>
           <FooterButton
             type="button"
-            $collapsed={collapsed}
+            $collapsed={railCollapsed}
             onClick={handleLogout}
-            title={collapsed ? "Sign out" : undefined}
+            title={railCollapsed ? "Sign out" : undefined}
           >
             {icons.logout}
-            {!collapsed && "Sign out"}
+            {!railCollapsed && "Sign out"}
           </FooterButton>
           <CollapseButton
             type="button"
-            $collapsed={collapsed}
+            $collapsed={railCollapsed}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             onClick={() => setCollapsed((value) => !value)}
           >
             {collapsed ? icons.expand : icons.collapse}
-            {!collapsed && "Collapse navigation"}
+            {!railCollapsed && "Collapse navigation"}
           </CollapseButton>
         </SidebarFooter>
       </Sidebar>
@@ -984,18 +1023,28 @@ export default function AdminLayout() {
         </Content>
       </Main>
 
-      <MobileBottomNav $count={mobileLinks.length}>
+      <MobileBottomNav $count={mobileLinks.length + 1} aria-label="Quick navigation">
         {mobileLinks.map((link) => (
           <BottomNavItem key={link.to} to={link.to}>
             <BottomIconWrap>
               {link.icon}
               {badgeFor(link.to) > 0 && <CountBadge>{badgeFor(link.to)}</CountBadge>}
             </BottomIconWrap>
-            <span>
-              {link.label === "Dashboard" ? "Home" : link.label === "Client Management" ? "Clients" : link.label}
-            </span>
+            <span>{MOBILE_LABELS[link.label] || link.label}</span>
           </BottomNavItem>
         ))}
+        <BottomNavButton
+          type="button"
+          aria-label="More: reminders, notifications, employees, settings"
+          aria-expanded={sidebarOpen}
+          onClick={() => setSidebarOpen((open) => !open)}
+        >
+          <BottomIconWrap>
+            {icons.menu}
+            {navCounts.reminders > 0 && <CountBadge>{navCounts.reminders}</CountBadge>}
+          </BottomIconWrap>
+          <span>More</span>
+        </BottomNavButton>
       </MobileBottomNav>
     </Shell>
   );
