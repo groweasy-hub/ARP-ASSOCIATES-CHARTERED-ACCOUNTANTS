@@ -129,11 +129,14 @@ const createTaskStatusNotifications = async (task, actor) => {
 
 const ensureBillingItemForCompletedTask = async (task, actorId) => {
   if (task.workStatus !== "Completed") return;
+  // A task whose client was deleted has nothing to bill (populate leaves client null).
+  const clientId = task.client?._id || task.client;
+  if (!clientId) return;
   await BillingItem.findOneAndUpdate(
     { task: task._id },
     {
       $setOnInsert: {
-        client: task.client._id || task.client,
+        client: clientId,
         task: task._id,
         service: task.service,
         taskType: task.taskType || "Compliance",

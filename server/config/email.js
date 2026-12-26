@@ -60,6 +60,11 @@ const getTransporter = () => {
       String(process.env.EMAIL_SECURE || "").toLowerCase() === "true" ||
       Number(process.env.EMAIL_PORT) === 465,
     auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
+    // Fail fast instead of hanging for minutes when the mail server cannot be reached
+    // (for example when the host blocks outgoing SMTP ports).
+    connectionTimeout: 15000,
+    greetingTimeout: 10000,
+    socketTimeout: 30000,
   });
 };
 
