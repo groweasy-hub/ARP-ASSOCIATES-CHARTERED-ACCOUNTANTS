@@ -14,6 +14,10 @@ const MONTHLY_CLIENT_DATA_SERVICE = "Email Request for Bank Statement, Sales Dat
 const MONTHLY_CLIENT_DATA_DESCRIPTION =
   "Email the client and request bank statement, sales data, and expenses data.";
 
+const RETURN_FORMS = ["GSTR-1", "GSTR-3B"];
+// "GST Return · GSTR-1" — the service plus the return form when there is one.
+const serviceLabel = (task) => (task.returnForm ? `${task.service} · ${task.returnForm}` : task.service);
+
 const clientName = (client) => client?.companyName || client?.name || "Client";
 
 const monthKey = (date) =>
@@ -41,6 +45,17 @@ const addDays = (date, days) => {
 };
 
 // Midnight UTC of a local calendar day (how due dates from the task form are stored).
+// Due dates are calendar days. "Today" is the office's day (India), whatever the server's zone.
+const todayKeyIndia = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+const dueDateKey = (value) => {
+  if (!value) return "";
+  const text = String(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
+};
+const PAST_DUE_MESSAGE = "Due date cannot be in the past. Choose today or a later date.";
+
 const asCalendarDate = (date) => new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
 
 const upcomingFirstOfMonth = () => {
@@ -74,7 +89,7 @@ const createTaskAssignedNotification = async (task) => {
     assignedTo: task.assignedTo._id || task.assignedTo,
     url: `/admin/tasks?filter=assigned&employee=${encodeURIComponent(String(task.assignedTo._id || task.assignedTo))}&task=${encodeURIComponent(String(task._id))}`,
     title: "New task assigned",
-    message: `${actorName(task.assignedBy)} assigned ${task.service} for ${clientName(task.client)}. Due date: ${
+    message: `${actorName(task.assignedBy)} assigned ${serviceLabel(task)} for ${clientName(task.client)}. Due date: ${
       task.dueDate
         ? new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(task.dueDate))
         : "-"
@@ -121,7 +136,7 @@ const createTaskStatusNotifications = async (task, actor) => {
       assignedTo: task.assignedTo?._id || task.assignedTo,
       url: `/admin/tasks?filter=assigned&employee=${encodeURIComponent(String(task.assignedTo?._id || task.assignedTo || recipientId))}&task=${encodeURIComponent(String(task._id))}`,
       title: "Task status updated",
-      message: `${actorName(actor)} updated ${task.service} for ${clientName(task.client)} to ${task.workStatus}.`,
+      message: `${actorName(actor)} updated ${serviceLabel(task)} for ${clientName(task.client)} to ${task.workStatus}.`,
       type: "task_status_updated",
     })),
   );
@@ -195,6 +210,7 @@ const ensureRecurringTasks = async () => {
       const recurringTask = await Task.create({
         client: template.client,
         service: template.service,
+        returnForm: template.returnForm || "",
         description: template.description,
         taskType: template.taskType || "Compliance",
         dueDate,
@@ -264,6 +280,7 @@ const serialize = (task) => ({
       }
     : null,
   service: task.service,
+  returnForm: task.returnForm || "",
   description: task.description,
   taskType: task.taskType,
   dueDate: task.dueDate,
@@ -272,6 +289,8 @@ const serialize = (task) => ({
         id: task.assignedTo._id,
         name: actorName(task.assignedTo),
         email: task.assignedTo.email,
+        // Lets the Add Task form warn when a client's usual assignee has been relieved.
+        status: task.assignedTo.status,
       }
     : null,
   assignedBy: task.assignedBy
@@ -352,12 +371,18 @@ exports.listTaskReminders = async (req, res, next) => {
 
 exports.createTask = async (req, res, next) => {
   try {
-    const { client, service, description, dueDate, assignedTo, workStatus, workPreference, comment, taskType, recurringMonthly, recurrenceFrequency } = req.body;
+    const { client, service, description, dueDate, assignedTo, workStatus, workPreference, comment, taskType, recurringMonthly, recurrenceFrequency, returnForm } = req.body;
     if (!client || !service || !description || !dueDate || !assignedTo) {
       return res.status(400).json({
         success: false,
         message: "Client, service, description, due date, and assignee are required",
       });
+    }
+    const newDueKey = dueDateKey(dueDate);
+    if (!newDueKey) return res.status(400).json({ success: false, message: "Enter a valid due date" });
+    if (newDueKey < todayKeyIndia()) return res.status(400).json({ success: false, message: PAST_DUE_MESSAGE });
+    if (returnForm && (service !== "GST Return" || !RETURN_FORMS.includes(returnForm))) {
+      return res.status(400).json({ success: false, message: "Return type must be GSTR-1 or GSTR-3B, and only for GST Return" });
     }
 
     const assignee = await Admin.findById(assignedTo);
@@ -378,6 +403,7 @@ exports.createTask = async (req, res, next) => {
     const task = await Task.create({
       client,
       service,
+      returnForm: returnForm || "",
       description,
       dueDate,
       assignedTo,
@@ -544,7 +570,15 @@ exports.updateTaskDetails = async (req, res, next) => {
       });
     }
 
-    if (dueDate) task.dueDate = dueDate;
+    if (dueDate) {
+      // A new date must be today or later; an overdue task may keep its existing date.
+      const nextKey = dueDateKey(dueDate);
+      if (!nextKey) return res.status(400).json({ success: false, message: "Enter a valid due date" });
+      if (nextKey !== dueDateKey(task.dueDate) && nextKey < todayKeyIndia()) {
+        return res.status(400).json({ success: false, message: PAST_DUE_MESSAGE });
+      }
+      task.dueDate = dueDate;
+    }
     if (workStatus) task.workStatus = workStatus;
     if (workPreference) task.workPreference = workPreference;
     if (description !== undefined) task.description = description;

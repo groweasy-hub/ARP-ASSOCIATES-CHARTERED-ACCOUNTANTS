@@ -5,6 +5,7 @@ import api from "../api";
 import { useAuth } from "../context/AuthContext";
 import StatusBadge from "../components/StatusBadge";
 import { TeamProgress, doneThisMonth, isOverdue } from "../components/TaskProgress";
+import { taskTitle } from "../taskCatalog";
 
 /*
  * Dashboard laid out like the Sita Shelters overview: a page header with an
@@ -830,7 +831,7 @@ export default function Dashboard() {
                 <QueueMetaTop>Due {formatDate(task.dueDate)}</QueueMetaTop>
                 <QueueState $tone={t}>{task.workStatus || "Pending"}</QueueState>
               </QueueTop>
-              <QueueTitle>{task.service || "Task"}</QueueTitle>
+              <QueueTitle>{taskTitle(task)}</QueueTitle>
               <QueueMeta>{task.client?.companyName || task.client?.name || "Client"}</QueueMeta>
             </QueueBody>
           </QueueItem>

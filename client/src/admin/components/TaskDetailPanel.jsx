@@ -10,6 +10,7 @@ import {
   taskStages,
   timeAgo,
 } from "./TaskProgress";
+import { taskTitle } from "../taskCatalog";
 
 /*
  * Slide-over with everything about one task: where it stands, who has it,
@@ -379,11 +380,11 @@ export default function TaskDetailPanel({ task, onClose, onEdit, onUpdate }) {
 
   return (
     <Overlay onClick={onClose}>
-      <Panel role="dialog" aria-modal="true" aria-label={`${task.service} details`} onClick={(e) => e.stopPropagation()}>
+      <Panel role="dialog" aria-modal="true" aria-label={`${taskTitle(task)} details`} onClick={(e) => e.stopPropagation()}>
         <Head>
           <HeadTop>
             <div style={{ minWidth: 0 }}>
-              <h3>{task.service}</h3>
+              <h3>{taskTitle(task)}</h3>
               <p>{task.client?.companyName || task.client?.name || "Client"}</p>
             </div>
             <IconButton type="button" aria-label="Close" onClick={onClose}>

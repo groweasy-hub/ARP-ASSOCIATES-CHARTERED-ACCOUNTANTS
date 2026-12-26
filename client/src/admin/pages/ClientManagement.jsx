@@ -40,6 +40,18 @@ import { useAuth } from "../context/AuthContext";
 import { hasPermission } from "../permissions";
 
 import { pageHeaderCss } from "../styles/sita";
+import {
+  COMPLIANCE_SERVICES,
+  GST_RETURN_TYPES,
+  NOTICE_SERVICES,
+  canAssignTaskTo,
+  GST_RETURN_FORMS,
+  complianceServicesFor,
+  isCompanyClient,
+  needsReturnForm,
+  taskTitle,
+  todayInputValue,
+} from "../taskCatalog";
 const fadeIn = keyframes`from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}`;
 const PageHeader = styled.div`
   ${pageHeaderCss}
@@ -1416,38 +1428,23 @@ const returnFrequencyOptions = [
 const monthlyDataReminderService =
   "Email Request for Bank Statement, Sales Data, and Expenses Data";
 
-const complianceOptions = [
-  { label: "GST Return", icon: faFileCircleCheck },
-  { label: "GST Reconciliation", icon: faScaleBalanced },
-  { label: "TDS Return - Q2", icon: faClipboardCheck },
-  { label: "ITR Filing", icon: faFileInvoice },
-  { label: "PF & ESI Return", icon: faClipboardCheck },
-  { label: "PT Return", icon: faClipboardCheck },
-  { label: "ROC Annual Filing", icon: faBuildingColumns },
-  { label: "MCA Filing", icon: faBuildingColumns, companyOnly: true },
-];
-
-/* Clicking "GST Return" opens these return types. The first is the regular
-   monthly/quarterly return, kept as "GST Return" so existing tasks still match. */
-const gstReturnTypes = [
-  { label: "GST Return", title: "Regular Return", hint: "Monthly / quarterly" },
-  { label: "GSTR-9 Filing", title: "GSTR-9 Filing", hint: "Annual return" },
-  { label: "GSTR-9C Filing", title: "GSTR-9C Filing", hint: "Reconciliation statement" },
-];
+// The service lists live in ../taskCatalog (shared with the Tasks page); this page adds icons.
+const serviceIcons = {
+  "GST Return": faFileCircleCheck,
+  "GST Reconciliation": faScaleBalanced,
+  "ITR Filing": faFileInvoice,
+  "ROC Annual Filing": faBuildingColumns,
+  "MCA Filing": faBuildingColumns,
+  "GST Notice": faBell,
+  "Income Tax Notice": faTriangleExclamation,
+  "TDS Notice": faReceipt,
+};
+const withIcon = (item) => ({ ...item, icon: serviceIcons[item.label] || faClipboardCheck });
+const complianceOptions = COMPLIANCE_SERVICES.map(withIcon);
+const gstReturnTypes = GST_RETURN_TYPES;
 const gstReturnServices = gstReturnTypes.map((item) => item.label);
-const isCompanyClient = (client) => client?.clientType === "Company";
-const complianceOptionsFor = (client) =>
-  complianceOptions.filter((item) => !item.companyOnly || isCompanyClient(client));
-
-const noticeOptions = [
-  { label: "GST Notice", icon: faBell },
-  { label: "Income Tax Notice", icon: faTriangleExclamation },
-  { label: "TDS Notice", icon: faReceipt },
-  { label: "PF Notices", icon: faClipboardCheck },
-  { label: "ESI Notices", icon: faClipboardCheck },
-  { label: "PT Notices", icon: faClipboardCheck },
-  { label: "Other Notice", icon: faClipboardCheck },
-];
+const complianceOptionsFor = (client) => complianceServicesFor(client).map(withIcon);
+const noticeOptions = NOTICE_SERVICES.map(withIcon);
 
 const billingOptions = [
   { key: "INVOICE_TO_BE_RAISED", label: "Invoices to be Raised", icon: faReceipt },
@@ -1464,6 +1461,7 @@ const initialTaskForm = {
   workPreference: "Medium",
   comment: "",
   recurrenceFrequency: "NONE",
+  returnForm: "",
 };
 
 const initialInvoiceForm = {
@@ -1488,18 +1486,6 @@ const initialPaymentForm = {
   note: "",
 };
 
-const ROLE_LEVELS = {
-  INTERN: 0,
-  ARTICLE_ASSISTANT: 0,
-  PAID_ASSISTANT: 0,
-  EMPLOYEE: 0,
-  ACCOUNTS_AND_AUDIT_EXECUTIVE: 1,
-  ACCOUNTANT: 1,
-  SENIOR_ACCOUNTANT: 2,
-  MANAGER: 2,
-  ADMIN: 3,
-  SUPER_ADMIN: 4,
-};
 
 
 /* ---------- Desktop client list (redesigned) ---------- */
@@ -2459,17 +2445,6 @@ function ClientStatusSwitch({ client, saving, onToggle }) {
   );
 }
 
-const canAssignTaskTo = (actor, target) => {
-  if (!actor || !target) return false;
-  if (target.status !== "Active") return false;
-  if (String(actor.id) === String(target.id)) return actor.role === "ADMIN";
-  if (target.role === "SUPER_ADMIN") return false;
-  if (actor.role === "SUPER_ADMIN") return true;
-  if (actor.role === "ADMIN") {
-    return ROLE_LEVELS[actor.role] > ROLE_LEVELS[target.role];
-  }
-  return false;
-};
 
 const formatDate = (value) => (value ? String(value).slice(0, 10) : "-");
 const formatDateTime = (value) =>
@@ -2557,7 +2532,7 @@ function TaskStatusTracker({ status }) {
 const taskMetricRows = (task) => {
   const lastComment = task.comments?.length ? task.comments[task.comments.length - 1] : null;
   return [
-    { label: "Service", value: task.service || "-", icon: faFileLines },
+    { label: "Service", value: task.service ? taskTitle(task) : "-", icon: faFileLines },
     { label: "Assigned Date", value: formatDate(task.createdAt), icon: faCalendarDays },
     { label: "Due Date", value: formatDate(task.dueDate), icon: faCalendarDays },
     {
@@ -2755,9 +2730,20 @@ function ClientDetail({ canEditClient }) {
 
   const createComplianceTask = async (event) => {
     event.preventDefault();
+    if (taskForm.dueDate && taskForm.dueDate < todayInputValue()) {
+      toast.error("Due date cannot be in the past. Choose today or a later date.");
+      return;
+    }
+    if (needsReturnForm(selectedService) && !taskForm.returnForm) {
+      toast.error("Choose the return type (GSTR-1 or GSTR-3B)");
+      return;
+    }
     setSavingTask(true);
     const res = await api.post("/tasks", {
       ...taskForm,
+      // New tasks always start as Pending; the status is set later from the task itself.
+      workStatus: "Pending",
+      returnForm: needsReturnForm(selectedService) ? taskForm.returnForm : "",
       recurringMonthly: taskForm.recurrenceFrequency === "MONTHLY",
       client: id,
       service: selectedService,
@@ -3122,7 +3108,7 @@ function ClientDetail({ canEditClient }) {
                   return (
                     <tr key={task.id} className="clickable" onClick={() => setSelectedTaskHistory(task)} title="View task history">
                       <td>
-                        <span className="strong">{task.service}</span>
+                        <span className="strong">{taskTitle(task)}</span>
                         {task.description && task.description !== "-" && task.description !== task.service && (
                           <span className="sub" title={task.description}>{task.description}</span>
                         )}
@@ -4388,11 +4374,31 @@ function ClientDetail({ canEditClient }) {
               </button>
             </ModalHeader>
             <ModalBody>
+              {needsReturnForm(selectedService) && (
+                <FullField>
+                  Return Type
+                  <select
+                    required
+                    autoFocus
+                    value={taskForm.returnForm}
+                    onChange={(e) => setTaskForm({ ...taskForm, returnForm: e.target.value })}
+                  >
+                    <option value="">Select return type</option>
+                    {GST_RETURN_FORMS.map((form) => (
+                      <option key={form} value={form}>
+                        {form}
+                      </option>
+                    ))}
+                  </select>
+                </FullField>
+              )}
               <Field>
                 Due Date
                 <input
                   required
                   type="date"
+                  min={todayInputValue()}
+                  title="Today or a later date"
                   value={taskForm.dueDate}
                   onChange={(e) =>
                     setTaskForm({ ...taskForm, dueDate: e.target.value })
@@ -4422,24 +4428,6 @@ function ClientDetail({ canEditClient }) {
                 </select>
               </Field>
               <Field>
-                Work Status
-                <select
-                  value={taskForm.workStatus}
-                  onChange={(e) =>
-                    setTaskForm({ ...taskForm, workStatus: e.target.value })
-                  }
-                >
-                  {[
-                    "Pending",
-                    "In Progress",
-                    "Waiting for Client",
-                    "Completed",
-                  ].map((item) => (
-                    <option key={item}>{item}</option>
-                  ))}
-                </select>
-              </Field>
-              <Field>
                 Work Preference
                 <select
                   value={taskForm.workPreference}
@@ -4455,7 +4443,7 @@ function ClientDetail({ canEditClient }) {
                   ))}
                 </select>
               </Field>
-              <FullField>
+              <Field>
                 Repeat
                 <select
                   value={taskForm.recurrenceFrequency}
@@ -4468,7 +4456,7 @@ function ClientDetail({ canEditClient }) {
                   <option value="QUARTERLY">Quarterly repeat</option>
                   <option value="YEARLY">Yearly repeat</option>
                 </select>
-              </FullField>
+              </Field>
               <FullField>
                 Description
                 <textarea

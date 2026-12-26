@@ -14,6 +14,8 @@ const taskSchema = new mongoose.Schema(
   {
     client: { type: mongoose.Schema.Types.ObjectId, ref: "Client", required: true },
     service: { type: String, trim: true, required: true },
+    // Which return a regular "GST Return" task is for. Empty for every other service.
+    returnForm: { type: String, trim: true, enum: ["", "GSTR-1", "GSTR-3B"], default: "" },
     description: { type: String, trim: true, required: true },
     taskType: { type: String, trim: true, default: "Compliance" },
     dueDate: { type: Date, required: true },

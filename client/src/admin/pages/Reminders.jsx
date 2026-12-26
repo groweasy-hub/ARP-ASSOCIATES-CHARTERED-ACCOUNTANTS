@@ -31,6 +31,7 @@ import {
   formatWeekday,
   relativeDue,
 } from "../components/WorkCard";
+import { taskTitle } from "../taskCatalog";
 
 const Page = styled.div`display:grid;gap:16px;@media(max-width:760px){gap:22px}`;
 const HeaderRow = styled.div`display:grid;grid-template-columns:minmax(260px,1fr) minmax(520px,auto);gap:18px;align-items:end;padding-bottom:1.25rem;border-bottom:1px solid #dfe5ec;@media(max-width:760px){padding-bottom:0;border-bottom:0}@media(max-width:1020px){grid-template-columns:1fr}@media(max-width:760px){display:block}`;
@@ -161,6 +162,7 @@ export default function Reminders() {
     return reminders.filter((task) => {
       const haystack = [
         task.service,
+        task.returnForm,
         task.client?.companyName,
         task.client?.name,
         task.assignedTo?.name,
@@ -262,7 +264,7 @@ export default function Reminders() {
                   <CardBody>
                     <CardHead>
                       <CardTitle>
-                        <h3>{task.service}</h3>
+                        <h3>{taskTitle(task)}</h3>
                         <p>{task.client?.companyName || task.client?.name || "Client"}</p>
                       </CardTitle>
                       <Priority value={task.workPreference} />
