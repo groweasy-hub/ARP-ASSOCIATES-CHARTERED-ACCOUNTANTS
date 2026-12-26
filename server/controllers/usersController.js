@@ -1,4 +1,6 @@
 const Admin = require("../models/Admin");
+const Task = require("../models/Task");
+const { writeAudit } = require("../utils/audit");
 const { ROLE_NAMES, ROLE_LABELS, canManageUser, isTopAdmin, roleLevel } = require("../config/permissions");
 const { deleteProfileImage, isDataImage, uploadProfileImage } = require("../config/cloudinary");
 const {
@@ -17,6 +19,11 @@ const normalizeRole = (role) => {
   const match = Object.entries(ROLE_LABELS).find(([, label]) => label === role);
   return match ? ROLE_NAMES[match[0]] : role;
 };
+
+const STATUSES = ["Active", "Inactive", "Suspended", "Pending", "Relieved"];
+// Why someone left. "Relieved" keeps their record but removes access and the website listing.
+const EXIT_REASONS = ["Resigned", "Transferred", "Retired", "Contract ended", "Terminated", "Absconding", "Other"];
+const EXIT_FIELDS = ["relievingDate", "exitReason", "exitNotes"];
 
 const normalizeEmployeeId = (employeeId = "") => String(employeeId).trim().toUpperCase();
 const isValidEmployeeId = (employeeId) => /^ARP\d{5,}$/.test(employeeId);
@@ -45,6 +52,9 @@ const serialize = (user, actor) => ({
   teamMate: user.teamMate,
   role: user.role,
   status: user.status,
+  relievingDate: user.relievingDate,
+  exitReason: user.exitReason,
+  exitNotes: user.exitNotes,
   profileImage: user.profileImage,
   profileImagePublicId: user.profileImagePublicId,
   lastLogin: user.lastLogin,
@@ -58,7 +68,14 @@ exports.listUsers = async (req, res, next) => {
     const { search = "", role = "", status = "" } = req.query;
     const filter = {};
     if (role) filter.role = role;
-    if (status) filter.status = status;
+    // Default: current staff only. "Relieved" lists former employees, "ALL" lists everyone.
+    if (status === "ALL") {
+      /* no status filter */
+    } else if (status) {
+      filter.status = status;
+    } else {
+      filter.status = { $ne: "Relieved" };
+    }
     if (search) {
       const regex = new RegExp(String(search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
       filter.$or = [{ firstName: regex }, { lastName: regex }, { email: regex }, { employeeId: regex }, { department: regex }];
@@ -87,6 +104,9 @@ exports.createUser = async (req, res, next) => {
 
     const { firstName, lastName, phone, designation, department,
             address, dateOfJoining, teamMate, status } = body;
+    if (status && !["Active", "Inactive", "Suspended", "Pending"].includes(status)) {
+      return res.status(400).json({ success: false, message: "Choose a valid status for a new employee" });
+    }
     const requestedEmployeeId = normalizeEmployeeId(body.employeeId);
     const employeeId = requestedEmployeeId || await generateEmployeeId();
     if (!isValidEmployeeId(employeeId)) {
@@ -161,7 +181,7 @@ exports.updateUser = async (req, res, next) => {
 
     const profileFields = ["firstName", "lastName", "phone", "employeeId", "designation",
                        "department", "address", "dateOfJoining", "teamMate", "profileImage"];
-    const managementFields = ["role", "status"];
+    const managementFields = ["role", "status", ...EXIT_FIELDS];
     const updatable = canEditOwnProfile && !canManageTarget
       ? profileFields
       : [...profileFields, ...managementFields];
@@ -180,6 +200,40 @@ exports.updateUser = async (req, res, next) => {
       body.employeeId = employeeId;
     }
 
+    const previousStatus = user.status;
+    if (updatable.includes("status")) {
+      if (body.status !== undefined && !STATUSES.includes(body.status)) {
+        return res.status(400).json({ success: false, message: "Choose a valid status" });
+      }
+      const nextStatus = body.status || user.status;
+      if (nextStatus === "Relieved") {
+        if (isSelf) {
+          return res.status(400).json({ success: false, message: "You cannot mark your own account as relieved" });
+        }
+        const exitReason = body.exitReason !== undefined && body.exitReason !== "" ? body.exitReason : user.exitReason;
+        if (!EXIT_REASONS.includes(exitReason)) {
+          return res.status(400).json({ success: false, message: "Choose the reason the employee left" });
+        }
+        const rawDate = body.relievingDate || user.relievingDate || new Date();
+        const relievingDate = new Date(rawDate);
+        if (Number.isNaN(relievingDate.getTime())) {
+          return res.status(400).json({ success: false, message: "Enter a valid relieving date" });
+        }
+        const joined = new Date(body.dateOfJoining || user.dateOfJoining || "");
+        if (!Number.isNaN(joined.getTime()) && relievingDate.toISOString().slice(0, 10) < joined.toISOString().slice(0, 10)) {
+          return res.status(400).json({ success: false, message: "Relieving date cannot be before the date of joining" });
+        }
+        body.exitReason = exitReason;
+        body.relievingDate = relievingDate;
+        if (body.exitNotes === undefined) body.exitNotes = user.exitNotes;
+      } else {
+        // Current staff carry no exit details; rejoining clears the old ones (the audit log keeps them).
+        body.relievingDate = null;
+        body.exitReason = "";
+        body.exitNotes = "";
+      }
+    }
+
     let previousProfileImagePublicId = "";
     if (body.profileImage !== undefined && isDataImage(body.profileImage)) {
       previousProfileImagePublicId = user.profileImagePublicId;
@@ -192,7 +246,18 @@ exports.updateUser = async (req, res, next) => {
 
     await user.save();
     if (previousProfileImagePublicId) await deleteProfileImage(previousProfileImagePublicId);
-    res.json({ success: true, user: serialize(user, req.admin) });
+
+    const name = `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.email;
+    let openTasks = 0;
+    if (user.status === "Relieved" && previousStatus !== "Relieved") {
+      openTasks = await Task.countDocuments({ assignedTo: user._id, workStatus: { $ne: "Completed" } });
+      const on = user.relievingDate.toISOString().slice(0, 10);
+      await writeAudit(req, "EMPLOYEE_RELIEVED", "USERS",
+        `${req.admin.email} marked ${name} as relieved on ${on} (${user.exitReason})${user.exitNotes ? `: ${user.exitNotes}` : ""}`);
+    } else if (previousStatus === "Relieved" && user.status !== "Relieved") {
+      await writeAudit(req, "EMPLOYEE_REJOINED", "USERS", `${req.admin.email} changed ${name} from Relieved to ${user.status}`);
+    }
+    res.json({ success: true, user: serialize(user, req.admin), openTasks });
   } catch (err) {
     if (err.code === 11000) {
       err.message = REGISTRATION_FAILURE_MESSAGE;

@@ -50,6 +50,13 @@ export default function UserProfile() {
             ["Department", user.department || "-"], ["Address", user.address || "-"],
             ["Date of Joining", fmtDate(user.dateOfJoining)],
             ["Role", user.customRole?.name || roleLabel(user.role)], ["Status", user.status],
+            ...(user.status === "Relieved"
+              ? [
+                  ["Relieving Date", user.relievingDate ? fmtDate(user.relievingDate) : "-"],
+                  ["Reason for Leaving", user.exitReason || "-"],
+                  ["Exit Notes", user.exitNotes || "-"],
+                ]
+              : []),
             ["Password Change Required", user.mustChangePassword ? "Yes" : "No"],
             ["Created Date", fmtDate(user.createdAt)],
             ["Last Login", user.lastLogin ? fmtDate(user.lastLogin, true) : "Never"],

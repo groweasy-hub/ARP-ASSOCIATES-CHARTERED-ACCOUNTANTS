@@ -74,107 +74,16 @@ const SecondaryBtn = styled.button`
   font-weight: 700;
   cursor: pointer;
 `;
-const TableWrap = styled.div`
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
+const FieldHint = styled.p`
+  grid-column: 1/-1;
+  margin: 0;
+  padding: 10px 12px;
   border: 1px solid #dfe5ec;
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-`;
-const Table = styled.table`
-  width: 100%;
-  min-width: 760px;
-  border-collapse: collapse;
-  font-size: 0.78rem;
-  th {
-    padding: 9px 11px;
-    text-align: left;
-    color: #3b4a63;
-    font-weight: 700;
-    font-size: 0.64rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    background: #f2f5f9;
-    border-bottom: 1px solid #dfe5ec;
-    white-space: nowrap;
-  }
-  td {
-    padding: 9px 11px;
-    color: #0d2244;
-    border-bottom: 1px solid #dfe5ec;
-    vertical-align: middle;
-    white-space: nowrap;
-  }
-  tr:last-child td {
-    border-bottom: 0;
-  }
-  tr:hover td {
-    background: #f6f8fb;
-  }
-  /* Actions stay visible at the right edge while the other columns scroll under them. */
-  th:last-child,
-  td:last-child {
-    position: sticky;
-    right: 0;
-    z-index: 1;
-    box-shadow: inset 1px 0 0 #dfe5ec;
-  }
-  td:last-child {
-    background: #fff;
-  }
-`;
-const ActionRow = styled.div`
-  display: flex;
-  gap: 6px;
-  flex-wrap: nowrap;
-`;
-const ActionBtn = styled.button`
-  padding: 5px 9px;
-  border-radius: 4px;
-  border: 1px solid
-    ${({ $danger }) => ($danger ? "#b42318" : "rgba(13,34,68,.2)")};
-  background: #fff;
-  color: ${({ $danger }) => ($danger ? "#b42318" : "#0d2244")};
-  font: inherit;
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  &:hover {
-    background: ${({ $danger }) => ($danger ? "#fff5f5" : "#f2f5f9")};
-  }
-`;
-const Badge = styled.span`
-  display: inline-flex;
-  padding: 3px 8px;
-  border-radius: 10px;
-  font-size: 0.66rem;
-  font-weight: 700;
-  background: ${({ $s }) =>
-    ({
-      Active: "#edf6f0",
-      Inactive: "#f3f4f6",
-      Suspended: "#fbeeee",
-      Pending: "#fbf3e8",
-    })[$s] || "#f3f4f6"};
-  color: ${({ $s }) =>
-    ({
-      Active: "#2f7a52",
-      Inactive: "#374151",
-      Suspended: "#b42318",
-      Pending: "#9a5b16",
-    })[$s] || "#374151"};
-`;
-const NameCell = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 190px;
+  border-left: 3px solid #0254a0;
+  background: #f6f9fc;
+  color: #3b4a63;
+  font-size: 0.74rem;
+  line-height: 1.5;
 `;
 const ProfilePhoto = styled.div`
   width: 34px;
@@ -277,6 +186,22 @@ const Field = styled.label`
   color: #0d2244;
   font-size: 0.74rem;
   font-weight: 700;
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 72px;
+    border: 1px solid #c9d2dd;
+    border-radius: 4px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 0.78rem;
+    color: #2a3a55;
+    resize: vertical;
+    outline: none;
+  }
+  textarea:focus {
+    border-color: #0254a0;
+  }
   input,
   select {
     width: 100%;
@@ -303,6 +228,396 @@ const ModalActions = styled.div`
   margin-top: 8px;
 `;
 
+/* ---- Employee cards ---- */
+const STATUS_ACCENT = {
+  Active: "#16a34a",
+  Inactive: "#94a3b8",
+  Suspended: "#dc2626",
+  Pending: "#d97706",
+  Relieved: "#64748b",
+};
+
+// Each action keeps its own colour: tinted at rest, filled on hover / keyboard focus.
+const ACTION_COLORS = {
+  view: "#0254a0",
+  edit: "#7c3aed",
+  disable: "#d97706",
+  activate: "#16a34a",
+  relieve: "#0e7490",
+  remove: "#dc2626",
+};
+
+const EmpGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 18px;
+
+  @media (max-width: 1100px) {
+    gap: 14px;
+  }
+
+  @media (max-width: 760px) {
+    margin-top: 14px;
+    gap: 12px;
+  }
+`;
+
+const EmpCard = styled.article`
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #dfe5ec;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(13, 34, 68, 0.06);
+  container-type: inline-size;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(13, 34, 68, 0.12);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover {
+      transform: none;
+    }
+  }
+`;
+
+const EmpCover = styled.div`
+  position: relative;
+  height: 76px;
+  background:
+    radial-gradient(circle at 85% -20%, rgba(255, 255, 255, 0.22) 0 30%, transparent 31%),
+    radial-gradient(circle at 10% 140%, rgba(255, 255, 255, 0.12) 0 35%, transparent 36%),
+    ${({ $muted }) =>
+      $muted ? "linear-gradient(135deg, #475569 0%, #94a3b8 100%)" : "linear-gradient(135deg, #0d2244 0%, #0254a0 100%)"};
+`;
+
+const StatusChip = styled.span`
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #0d2244;
+  font-size: 0.66rem;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(13, 34, 68, 0.15);
+
+  &::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: ${({ $s }) => STATUS_ACCENT[$s] || "#94a3b8"};
+    box-shadow: 0 0 0 3px ${({ $s }) => `${STATUS_ACCENT[$s] || "#94a3b8"}33`};
+  }
+`;
+
+const IdChip = styled.span`
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  backdrop-filter: blur(4px);
+`;
+
+const EmpPhoto = styled(ProfilePhoto)`
+  width: 84px;
+  height: 84px;
+  flex-basis: 84px;
+  margin: -42px auto 0;
+  border: 4px solid #fff;
+  font-size: 1.7rem;
+  background: linear-gradient(135deg, #0254a0 0%, #0d2244 100%);
+  box-shadow: 0 6px 16px rgba(13, 34, 68, 0.18);
+  filter: ${({ $muted }) => ($muted ? "grayscale(1)" : "none")};
+  position: relative;
+  z-index: 1;
+`;
+
+const EmpIdentity = styled.div`
+  min-width: 0;
+  padding: 10px 18px 0;
+  text-align: center;
+
+  h3 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    color: #0d2244;
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1.25;
+
+    span:first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  p {
+    margin: 4px 0 0;
+    overflow: hidden;
+    color: #5d6b80;
+    font-size: 0.78rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+`;
+
+const YouTag = styled.span`
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #eef4fb;
+  color: #0254a0;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+`;
+
+const RolePill = styled.span`
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 10px;
+  padding: 4px 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f1f5fb;
+  color: #0254a0;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const EmpDetails = styled.ul`
+  display: grid;
+  gap: 2px;
+  margin: 16px 14px 0;
+  padding: 6px 0;
+  list-style: none;
+  border-top: 1px dashed #dfe5ec;
+
+  @container (min-width: 420px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10px;
+
+    li.wide {
+      grid-column: 1 / -1;
+    }
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 6px 4px;
+  }
+
+  i {
+    display: inline-grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    border-radius: 8px;
+    background: #f4f7fb;
+    color: #0254a0;
+    font-style: normal;
+  }
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  small {
+    display: block;
+    color: #8592a6;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  b,
+  a {
+    display: block;
+    overflow: hidden;
+    color: #0d2244;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  a {
+    color: #0254a0;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+`;
+
+const ExitBox = styled.div`
+  margin: 4px 14px 0;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #64748b;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #3b4a63;
+  font-size: 0.74rem;
+  line-height: 1.45;
+
+  strong {
+    display: block;
+    color: #0d2244;
+  }
+`;
+
+const EmpActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: auto;
+  padding: 12px 14px;
+  border-top: 1px solid #edf1f5;
+  background: #f8fafc;
+`;
+
+const Spacer = styled.div`
+  height: 14px;
+`;
+
+/* Icon-only button; its name shows as a tooltip on hover/focus and is read by screen readers. */
+const IconAction = styled.button`
+  position: relative;
+  display: inline-grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid ${({ $c }) => `${$c}40`};
+  border-radius: 10px;
+  background: ${({ $c }) => `${$c}12`};
+  color: ${({ $c }) => $c};
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease,
+    box-shadow 0.15s ease;
+
+  svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: ${({ $c }) => $c};
+    background: ${({ $c }) => $c};
+    color: #fff;
+    box-shadow: 0 6px 14px ${({ $c }) => `${$c}55`};
+    transform: translateY(-1px);
+    outline: none;
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  @media (pointer: coarse) {
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+
+    &::after {
+      display: none;
+    }
+  }
+
+  &::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    z-index: 5;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: ${({ $c }) => $c};
+    color: #fff;
+    font-size: 0.66rem;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 3px);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+`;
+
+const SkeletonCard = styled.div`
+  display: grid;
+  gap: 12px;
+  padding: 18px 16px;
+  border: 1px solid #dfe5ec;
+  border-radius: 12px;
+  background: #fff;
+`;
+
+const detailIcons = {
+  id: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M15 8h3M15 12h3M7 16h4" /></svg>,
+  dept: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18" /><path d="M5 21V7l8-4v18" /><path d="M19 21V11l-6-4" /></svg>,
+  date: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>,
+};
+
+const cardIcons = {
+  view: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></svg>,
+  edit: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>,
+  disable: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="m4.9 4.9 14.2 14.2" /></svg>,
+  activate: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>,
+  rejoin: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /><path d="m10 17 5-5-5-5" /><path d="M15 12H3" /></svg>,
+  relieve: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></svg>,
+  remove: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /></svg>,
+  mail: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>,
+  phone: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.1 9.9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" /></svg>,
+};
+
 const DesktopEmployees = styled.div`
   @media (max-width: 760px) {
     display: none;
@@ -327,9 +642,13 @@ const MobileTitle = styled.h2`
 
 const MobileToolbar = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 114px 118px;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
+
+  & > :first-child {
+    grid-column: 1 / -1;
+  }
 `;
 
 const MobileSearch = styled.div`
@@ -337,49 +656,50 @@ const MobileSearch = styled.div`
 
   svg {
     position: absolute;
-    left: 10px;
+    left: 12px;
     top: 50%;
-    width: 15px;
-    height: 15px;
+    width: 17px;
+    height: 17px;
     transform: translateY(-50%);
     color: #5d6b80;
   }
 
   input {
     width: 100%;
-    height: 36px;
+    height: 44px;
     box-sizing: border-box;
     border: 1px solid #c9d2dd;
     border-radius: 4px;
-    padding: 0 9px 0 32px;
+    padding: 0 12px 0 36px;
     background: #ffffff;
     color: #0d2244;
     font: inherit;
-    font-size: 0.62rem;
+    font-size: 16px;
     outline: none;
   }
 `;
 
 const MobileSelect = styled.select`
   width: 100%;
-  height: 36px;
+  min-width: 0;
+  height: 44px;
   border: 1px solid #c9d2dd;
   border-radius: 4px;
-  padding: 0 6px;
+  padding: 0 10px;
   background: #ffffff;
   color: #0d2244;
   font: inherit;
-  font-size: 0.62rem;
+  font-size: 16px;
   font-weight: 700;
   outline: none;
 `;
 
 const MobileAddBtn = styled(PrimaryBtn)`
-  width: 100%;
-  height: 36px;
-  padding: 0 8px;
+  width: auto;
+  height: 44px;
+  padding: 0 16px;
   border-radius: 4px;
-  font-size: 0.62rem;
+  font-size: 0.85rem;
   white-space: nowrap;
 `;
 
@@ -390,7 +710,8 @@ const MobileStatsGrid = styled.div`
 `;
 
 const MobileStatCard = styled.div`
-  min-height: 108px;
+  min-width: 0;
+  min-height: 96px;
   padding: 12px 10px;
   border-radius: 8px;
   background: #ffffff;
@@ -417,7 +738,7 @@ const MobileStatCard = styled.div`
   span {
     display: block;
     color: #3b4a63;
-    font-size: 0.58rem;
+    font-size: 0.68rem;
     font-weight: 700;
   }
 
@@ -431,132 +752,11 @@ const MobileStatCard = styled.div`
 
   small {
     display: block;
-    margin-top: 7px;
+    margin-top: 6px;
     color: #5d6b80;
-    font-size: 0.54rem;
-  }
-`;
-
-const MobileEmployeeList = styled.div`
-  display: grid;
-  gap: 10px;
-`;
-
-const MobileEmployeeCard = styled.div`
-  padding: 14px 16px;
-  border-radius: 8px;
-  background: #ffffff;
-  border: 1px solid #dfe5ec;
-  box-shadow: 0 1px 2px rgba(13, 34, 68, 0.04);
-`;
-
-const MobileEmployeeTop = styled.div`
-  display: grid;
-  grid-template-columns: 58px minmax(0, 1fr) auto;
-  gap: 14px;
-  align-items: start;
-`;
-
-const MobilePhoto = styled(ProfilePhoto)`
-  width: 52px;
-  height: 52px;
-  flex-basis: 52px;
-  font-size: 1.15rem;
-`;
-
-const MobileEmployeeName = styled.div`
-  min-width: 0;
-
-  h3 {
-    margin: 0;
-    color: #0d2244;
-    font-size: 0.78rem;
-    font-weight: 800;
-    line-height: 1.25;
-  }
-
-  strong,
-  a {
-    display: block;
-    margin-top: 5px;
-    color: #0254a0;
-    font-size: 0.64rem;
-    font-weight: 700;
-    text-decoration: none;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-`;
-
-const MobileEmployeeMeta = styled.div`
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 16px;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid #dfe5ec;
-`;
-
-const MobileMetaItem = styled.div`
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
-  gap: 8px;
-  color: #0d2244;
-
-  svg {
-    width: 14px;
-    height: 14px;
-    color: #5d6b80;
-  }
-
-  label {
-    display: block;
-    color: #5d6b80;
-    font-size: 0.56rem;
-  }
-
-  span {
-    display: block;
-    color: #0d2244;
     font-size: 0.62rem;
-    font-weight: 800;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 `;
-
-const MobileActions = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 13px;
-`;
-
-const MobileActionButton = styled.button`
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  border: 1px solid ${({ $danger }) => ($danger ? "#fecaca" : "rgba(13, 34, 68, 0.14)")};
-  border-radius: 4px;
-  background: #ffffff;
-  color: ${({ $danger }) => ($danger ? "#ef4444" : "#0254a0")};
-  font: inherit;
-  font-size: 0.58rem;
-  font-weight: 800;
-  text-decoration: none;
-  cursor: pointer;
-
-  svg {
-    width: 12px;
-    height: 12px;
-  }
-`;
-
-const MobileActionLink = styled(MobileActionButton).attrs({ as: Link })``;
 
 const ROLE_HIERARCHY = [
   "INTERN",
@@ -618,6 +818,32 @@ const sortUsersByRole = (items) =>
     return (a.name || a.email || "").localeCompare(b.name || b.email || "");
   });
 
+// "Relieved" = no longer with the firm. The record stays here for history, but the person
+// cannot sign in, cannot be given work and is not listed on the website's Team page.
+const EDITABLE_STATUSES = ["Active", "Inactive", "Suspended", "Pending", "Relieved"];
+const STATUS_FILTERS = [
+  ["", "Current employees"],
+  ["Active", "Active"],
+  ["Inactive", "Inactive"],
+  ["Suspended", "Suspended"],
+  ["Pending", "Pending"],
+  ["Relieved", "Relieved (former employees)"],
+  ["ALL", "All, including former"],
+];
+const EXIT_REASONS = ["Resigned", "Transferred", "Retired", "Contract ended", "Terminated", "Absconding", "Other"];
+
+const todayInput = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const dateInput = (value) => (value ? String(value).slice(0, 10) : "");
+const fmtDay = (value) => {
+  const d = value ? new Date(value) : null;
+  return d && !Number.isNaN(d.getTime())
+    ? d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })
+    : "";
+};
+
 const initialForm = {
   firstName: "",
   lastName: "",
@@ -634,6 +860,9 @@ const initialForm = {
   confirmPassword: "",
   status: "Active",
   profileImage: "",
+  relievingDate: "",
+  exitReason: "",
+  exitNotes: "",
 };
 
 export default function TeamManagement() {
@@ -647,6 +876,7 @@ export default function TeamManagement() {
   const [form, setForm] = useState(initialForm);
   const [saving, setSaving] = useState(false);
   const [deleteId, setDeleteId] = useState(null);
+  const [relieving, setRelieving] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -680,6 +910,10 @@ export default function TeamManagement() {
       ...initialForm,
       ...user,
       teamMate: user.teamMate || "",
+      dateOfJoining: dateInput(user.dateOfJoining),
+      relievingDate: dateInput(user.relievingDate),
+      exitReason: user.exitReason || "",
+      exitNotes: user.exitNotes || "",
       password: "",
       confirmPassword: "",
     });
@@ -722,6 +956,11 @@ export default function TeamManagement() {
     setSaving(true);
     const payload = { ...form };
     delete payload.confirmPassword;
+    if (payload.status !== "Relieved") {
+      delete payload.relievingDate;
+      delete payload.exitReason;
+      delete payload.exitNotes;
+    }
     if (editing) delete payload.password;
     if (
       editing &&
@@ -737,6 +976,7 @@ export default function TeamManagement() {
     setSaving(false);
     if (res.success) {
       toast.success(editing ? "Employee updated" : "Employee added");
+      warnOpenTasks(res, form.firstName || editing?.name);
       setModalOpen(false);
       load();
     } else {
@@ -744,10 +984,45 @@ export default function TeamManagement() {
     }
   };
 
+  const warnOpenTasks = (res, name) => {
+    if (res.openTasks > 0) {
+      toast.info(
+        `${res.openTasks} open task${res.openTasks === 1 ? " is" : "s are"} still assigned to ${name || "this employee"}. Reassign ${res.openTasks === 1 ? "it" : "them"} in Tasks.`,
+      );
+    }
+  };
+
+  const changeForm = (field, value) =>
+    setForm((current) => {
+      const next = { ...current, [field]: value };
+      if (field === "status" && value === "Relieved") {
+        next.relievingDate = current.relievingDate || todayInput();
+        next.exitReason = current.exitReason || "Resigned";
+      }
+      return next;
+    });
+
+  const openRelieve = (user) =>
+    setRelieving({ user, relievingDate: todayInput(), exitReason: "Resigned", exitNotes: "" });
+
+  const submitRelieve = async (event) => {
+    event.preventDefault();
+    const { user, relievingDate, exitReason, exitNotes } = relieving;
+    setSaving(true);
+    const res = await api.patch(`/users/${user.id}`, { status: "Relieved", relievingDate, exitReason, exitNotes });
+    setSaving(false);
+    if (res.success) {
+      toast.success(`${user.name} marked as relieved`);
+      warnOpenTasks(res, user.name);
+      setRelieving(null);
+      load();
+    } else toast.error(res.message || "Unable to update employee");
+  };
+
   const quickStatus = async (user, next) => {
     const res = await api.patch(`/users/${user.id}`, { status: next });
     if (res.success) {
-      toast.success(`Marked ${next}`);
+      toast.success(user.status === "Relieved" ? `${user.name} rejoined as ${next}` : `Marked ${next}`);
       load();
     } else toast.error(res.message || "Action denied");
   };
@@ -766,6 +1041,99 @@ export default function TeamManagement() {
     active: users.filter((user) => user.status === "Active").length,
     admins: users.filter((user) => user.role === "ADMIN").length,
     superAdmins: users.filter((user) => user.role === "SUPER_ADMIN").length,
+  };
+
+  const action = (label, icon, color, props = {}) => (
+    <IconAction type="button" aria-label={label} data-tip={label} $c={color} {...props}>
+      {icon}
+    </IconAction>
+  );
+
+  const renderCard = (user) => {
+    const manageable = canManageUser(admin, user);
+    const isMe = String(user.id) === String(admin?.id);
+    const editable = manageable || (admin?.role === "SUPER_ADMIN" && isMe);
+    const relieved = user.status === "Relieved";
+    const phoneHref = String(user.phone || "").replace(/[^\d+]/g, "");
+    const C = ACTION_COLORS;
+    return (
+      <EmpCard key={user.id} aria-label={user.name}>
+        <EmpCover $muted={relieved}>
+          {user.employeeId && <IdChip>{user.employeeId}</IdChip>}
+          <StatusChip $s={user.status}>{user.status}</StatusChip>
+        </EmpCover>
+        <EmpPhoto $muted={relieved}>
+          {user.profileImage ? (
+            <img src={user.profileImage} alt="" />
+          ) : (
+            (user.name || user.email || "E").slice(0, 1).toUpperCase()
+          )}
+        </EmpPhoto>
+
+        <EmpIdentity>
+          <h3>
+            <span>{user.name}</span>
+            {isMe && <YouTag>You</YouTag>}
+          </h3>
+          <p>{user.designation || "No designation"}</p>
+          <RolePill title={roleLabel(user.role)}>{roleLabel(user.role)}</RolePill>
+        </EmpIdentity>
+
+        <EmpDetails>
+          <li>
+            <i>{detailIcons.dept}</i>
+            <div>
+              <small>Department</small>
+              <b>{user.department || "—"}</b>
+            </div>
+          </li>
+          <li>
+            <i>{detailIcons.date}</i>
+            <div>
+              <small>{relieved ? "Relieved on" : "Date of joining"}</small>
+              <b>{fmtDay(relieved ? user.relievingDate : user.dateOfJoining) || "—"}</b>
+            </div>
+          </li>
+          <li className="wide">
+            <i>{cardIcons.mail}</i>
+            <div>
+              <small>Email</small>
+              <a href={`mailto:${user.email}`} title={user.email}>{user.email}</a>
+            </div>
+          </li>
+          <li>
+            <i>{cardIcons.phone}</i>
+            <div>
+              <small>Phone</small>
+              {phoneHref ? <a href={`tel:${phoneHref}`}>{user.phone}</a> : <b>—</b>}
+            </div>
+          </li>
+        </EmpDetails>
+
+        {relieved && (user.exitReason || user.exitNotes) ? (
+          <ExitBox>
+            <strong>{user.exitReason || "Left the firm"}</strong>
+            {user.exitNotes}
+          </ExitBox>
+        ) : null}
+        <Spacer />
+
+        <EmpActions>
+          {action("View details", cardIcons.view, C.view, { as: Link, to: `/admin/employees/${user.id}` })}
+          {editable && action("Edit", cardIcons.edit, C.edit, { onClick: () => openEdit(user) })}
+          {manageable && user.status === "Active" &&
+            action("Disable sign-in", cardIcons.disable, C.disable, { onClick: () => quickStatus(user, "Inactive") })}
+          {manageable && user.status !== "Active" &&
+            action(relieved ? "Rejoin" : "Activate", relieved ? cardIcons.rejoin : cardIcons.activate, C.activate, {
+              onClick: () => quickStatus(user, "Active"),
+            })}
+          {manageable && !relieved && !isMe &&
+            action("Relieve (left the firm)", cardIcons.relieve, C.relieve, { onClick: () => openRelieve(user) })}
+          {admin?.role === "SUPER_ADMIN" && manageable &&
+            action("Delete", cardIcons.remove, C.remove, { onClick: () => setDeleteId(user.id) })}
+        </EmpActions>
+      </EmpCard>
+    );
   };
 
   return (
@@ -789,9 +1157,10 @@ export default function TeamManagement() {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
         >
-          <option value="">All Statuses</option>
-          {["Active", "Inactive", "Suspended", "Pending"].map((s) => (
-            <option key={s}>{s}</option>
+          {STATUS_FILTERS.map(([value, label]) => (
+            <option key={value || "current"} value={value}>
+              {label}
+            </option>
           ))}
         </Select>
         <SecondaryBtn type="button" onClick={load}>
@@ -799,117 +1168,6 @@ export default function TeamManagement() {
         </SecondaryBtn>
       </Toolbar>
 
-      <TableWrap>
-        <Table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Employee ID</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Designation</th>
-              <th>Department</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              Array.from({ length: 6 }).map((_, i) => (
-                <tr key={i}>
-                  {Array.from({ length: 8 }).map((__, j) => (
-                    <td key={j}>
-                      <Skeleton />
-                    </td>
-                  ))}
-                </tr>
-              ))
-            ) : users.length === 0 ? (
-              <tr>
-                <td colSpan={8}>
-                  <Empty>
-                    <p>No employees found</p>
-                    <PrimaryBtn onClick={openCreate}>+ Add Employee</PrimaryBtn>
-                  </Empty>
-                </td>
-              </tr>
-            ) : (
-              users.map((user) => {
-                const manageable = canManageUser(admin, user);
-                const canEditOwnProfile =
-                  admin?.role === "SUPER_ADMIN" &&
-                  String(user.id) === String(admin?.id);
-                const editable = manageable || canEditOwnProfile;
-                return (
-                  <tr key={user.id}>
-                    <td style={{ fontWeight: 700 }}>
-                      <NameCell>
-                        <ProfilePhoto>
-                          {user.profileImage ? (
-                            <img
-                              src={user.profileImage}
-                              alt={user.name || "Employee"}
-                            />
-                          ) : (
-                            (user.name || user.email || "E")
-                              .slice(0, 1)
-                              .toUpperCase()
-                          )}
-                        </ProfilePhoto>
-                        <span>{user.name}</span>
-                      </NameCell>
-                    </td>
-                    <td style={{ color: "#3b4a63", fontWeight: 700 }}>
-                      {user.employeeId || "-"}
-                    </td>
-                    <td style={{ color: "#0254a0" }}>{user.email}</td>
-                    <td>{roleLabel(user.role)}</td>
-                    <td>{user.designation || "—"}</td>
-                    <td>{user.department || "—"}</td>
-                    <td>
-                      <Badge $s={user.status}>{user.status}</Badge>
-                    </td>
-                    <td>
-                      <ActionRow>
-                        <ActionBtn as={Link} to={`/admin/employees/${user.id}`}>
-                          View
-                        </ActionBtn>
-                        {editable && (
-                          <ActionBtn onClick={() => openEdit(user)}>
-                            Edit
-                          </ActionBtn>
-                        )}
-                        {manageable && user.status === "Active" && (
-                          <ActionBtn
-                            onClick={() => quickStatus(user, "Inactive")}
-                          >
-                            Disable
-                          </ActionBtn>
-                        )}
-                        {manageable && user.status !== "Active" && (
-                          <ActionBtn
-                            onClick={() => quickStatus(user, "Active")}
-                          >
-                            Activate
-                          </ActionBtn>
-                        )}
-                        {admin?.role === "SUPER_ADMIN" && manageable && (
-                          <ActionBtn
-                            $danger
-                            onClick={() => setDeleteId(user.id)}
-                          >
-                            Delete
-                          </ActionBtn>
-                        )}
-                      </ActionRow>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </Table>
-      </TableWrap>
 
     </DesktopEmployees>
 
@@ -928,9 +1186,10 @@ export default function TeamManagement() {
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
-            <option value="">All Statuses</option>
-            {["Active", "Inactive", "Suspended", "Pending"].map((s) => (
-              <option key={s}>{s}</option>
+            {STATUS_FILTERS.map(([value, label]) => (
+              <option key={value || "current"} value={value}>
+                {label}
+              </option>
             ))}
           </MobileSelect>
           <MobileAddBtn onClick={openCreate}>+ Add Employee</MobileAddBtn>
@@ -957,94 +1216,26 @@ export default function TeamManagement() {
           </MobileStatCard>
         </MobileStatsGrid>
 
-        <MobileEmployeeList>
-          {loading ? (
-            Array.from({ length: 3 }).map((_, index) => (
-              <MobileEmployeeCard key={index}>
-                <Skeleton />
-              </MobileEmployeeCard>
-            ))
-          ) : users.length === 0 ? (
-            <Empty>
-              <p>No employees found</p>
-              <PrimaryBtn onClick={openCreate}>+ Add Employee</PrimaryBtn>
-            </Empty>
-          ) : (
-            users.map((user) => {
-              const manageable = canManageUser(admin, user);
-              const canEditOwnProfile =
-                admin?.role === "SUPER_ADMIN" &&
-                String(user.id) === String(admin?.id);
-              const editable = manageable || canEditOwnProfile;
-              return (
-                <MobileEmployeeCard key={user.id}>
-                  <MobileEmployeeTop>
-                    <MobilePhoto>
-                      {user.profileImage ? (
-                        <img src={user.profileImage} alt={user.name || "Employee"} />
-                      ) : (
-                        (user.name || user.email || "E").slice(0, 1).toUpperCase()
-                      )}
-                    </MobilePhoto>
-                    <MobileEmployeeName>
-                      <h3>{user.name}</h3>
-                      <strong>{user.employeeId || "-"}</strong>
-                      <a href={`mailto:${user.email}`}>{user.email}</a>
-                    </MobileEmployeeName>
-                    <Badge $s={user.status}>{user.status}</Badge>
-                  </MobileEmployeeTop>
-
-                  <MobileEmployeeMeta>
-                    <MobileMetaItem>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
-                      <div><label>Role</label><span>{roleLabel(user.role)}</span></div>
-                    </MobileMetaItem>
-                    <MobileMetaItem>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 21h18" /><path d="M5 21V7l8-4v18" /><path d="M19 21V11l-6-4" /></svg>
-                      <div><label>Department</label><span>{user.department || "-"}</span></div>
-                    </MobileMetaItem>
-                    <MobileMetaItem>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M12 12v.01" /></svg>
-                      <div><label>Designation</label><span>{user.designation || "-"}</span></div>
-                    </MobileMetaItem>
-                  </MobileEmployeeMeta>
-
-                  <MobileActions>
-                    <MobileActionLink to={`/admin/employees/${user.id}`}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></svg>
-                      View
-                    </MobileActionLink>
-                    {editable && (
-                      <MobileActionButton type="button" onClick={() => openEdit(user)}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
-                        Edit
-                      </MobileActionButton>
-                    )}
-                    {manageable && user.status === "Active" && (
-                      <MobileActionButton type="button" onClick={() => quickStatus(user, "Inactive")}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><path d="m4.9 4.9 14.2 14.2" /></svg>
-                        Disable
-                      </MobileActionButton>
-                    )}
-                    {manageable && user.status !== "Active" && (
-                      <MobileActionButton type="button" onClick={() => quickStatus(user, "Active")}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m9 12 2 2 4-4" /><circle cx="12" cy="12" r="10" /></svg>
-                        Activate
-                      </MobileActionButton>
-                    )}
-                    {admin?.role === "SUPER_ADMIN" && manageable && (
-                      <MobileActionButton $danger type="button" onClick={() => setDeleteId(user.id)}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /></svg>
-                        Delete
-                      </MobileActionButton>
-                    )}
-                  </MobileActions>
-                </MobileEmployeeCard>
-              );
-            })
-          )}
-        </MobileEmployeeList>
       </MobileEmployees>
+
+      <EmpGrid aria-busy={loading}>
+        {loading ? (
+          Array.from({ length: 3 }).map((_, index) => (
+            <SkeletonCard key={index}>
+              <Skeleton />
+              <Skeleton />
+              <Skeleton />
+            </SkeletonCard>
+          ))
+        ) : users.length === 0 ? (
+          <Empty style={{ gridColumn: "1/-1" }}>
+            <p>No employees found</p>
+            <PrimaryBtn onClick={openCreate}>+ Add Employee</PrimaryBtn>
+          </Empty>
+        ) : (
+          users.map(renderCard)
+        )}
+      </EmpGrid>
 
       {modalOpen && (
         <ModalOverlay onClick={() => setModalOpen(false)}>
@@ -1164,13 +1355,49 @@ export default function TeamManagement() {
                     String(editing.id) === String(admin?.id)
                   }
                   value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value })}
+                  onChange={(e) => changeForm("status", e.target.value)}
                 >
-                  {["Active", "Inactive", "Suspended", "Pending"].map((s) => (
+                  {(editing ? EDITABLE_STATUSES : EDITABLE_STATUSES.filter((s) => s !== "Relieved")).map((s) => (
                     <option key={s}>{s}</option>
                   ))}
                 </select>
               </Field>
+
+              {form.status === "Relieved" && (
+                <>
+                  <FieldHint>
+                    Relieved employees stay in your records but cannot sign in, cannot be given tasks and are
+                    removed from the Team page on the website.
+                  </FieldHint>
+                  <Field>
+                    Relieving date
+                    <input
+                      required
+                      type="date"
+                      min={dateInput(form.dateOfJoining) || undefined}
+                      value={form.relievingDate}
+                      onChange={(e) => changeForm("relievingDate", e.target.value)}
+                    />
+                  </Field>
+                  <Field>
+                    Reason for leaving
+                    <select required value={form.exitReason} onChange={(e) => changeForm("exitReason", e.target.value)}>
+                      {EXIT_REASONS.map((r) => (
+                        <option key={r}>{r}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field style={{ gridColumn: "1/-1" }}>
+                    Notes (optional)
+                    <textarea
+                      maxLength={500}
+                      placeholder="e.g. Moved to XYZ & Co.; handover done; full and final settled"
+                      value={form.exitNotes}
+                      onChange={(e) => changeForm("exitNotes", e.target.value)}
+                    />
+                  </Field>
+                </>
+              )}
 
               <Field>
                 Upload Image
@@ -1225,10 +1452,69 @@ export default function TeamManagement() {
         </ModalOverlay>
       )}
 
+      {relieving && (
+        <ModalOverlay onClick={() => setRelieving(null)}>
+          <Modal onSubmit={submitRelieve} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+            <ModalHeader>
+              <h3>Relieve {relieving.user.name}</h3>
+              <button type="button" aria-label="Close" onClick={() => setRelieving(null)}>
+                ✕
+              </button>
+            </ModalHeader>
+            <ModalBody>
+              <FieldHint>
+                Use this when the employee leaves the firm. Their details and history stay here under
+                <strong> Relieved (former employees)</strong>, but they can no longer sign in, cannot be given tasks
+                and are removed from the Team page on the website. You can bring them back later with Rejoin.
+              </FieldHint>
+              <Field>
+                Relieving date
+                <input
+                  required
+                  type="date"
+                  min={dateInput(relieving.user.dateOfJoining) || undefined}
+                  value={relieving.relievingDate}
+                  onChange={(e) => setRelieving({ ...relieving, relievingDate: e.target.value })}
+                />
+              </Field>
+              <Field>
+                Reason for leaving
+                <select
+                  required
+                  value={relieving.exitReason}
+                  onChange={(e) => setRelieving({ ...relieving, exitReason: e.target.value })}
+                >
+                  {EXIT_REASONS.map((r) => (
+                    <option key={r}>{r}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field style={{ gridColumn: "1/-1" }}>
+                Notes (optional)
+                <textarea
+                  maxLength={500}
+                  placeholder="e.g. Moved to XYZ & Co.; handover done; full and final settled"
+                  value={relieving.exitNotes}
+                  onChange={(e) => setRelieving({ ...relieving, exitNotes: e.target.value })}
+                />
+              </Field>
+              <ModalActions>
+                <SecondaryBtn type="button" onClick={() => setRelieving(null)}>
+                  Cancel
+                </SecondaryBtn>
+                <PrimaryBtn disabled={saving} type="submit">
+                  {saving ? "Saving…" : "Mark as relieved"}
+                </PrimaryBtn>
+              </ModalActions>
+            </ModalBody>
+          </Modal>
+        </ModalOverlay>
+      )}
+
       {deleteId && (
         <ConfirmDialog
           title="Delete Employee"
-          message="Are you sure? You can only delete employees at a lower role level than yours."
+          message="This removes the employee permanently. If they have left the firm, use Relieve instead to keep their record. You can only delete employees at a lower role level than yours."
           onConfirm={handleDelete}
           onCancel={() => setDeleteId(null)}
         />

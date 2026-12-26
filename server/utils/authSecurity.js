@@ -89,8 +89,15 @@ const signupSchema = z.object({
   teamMate: optionalShortTextSchema,
   role: optionalShortTextSchema,
   status: optionalShortTextSchema,
-  dateOfJoining: z.string().optional().or(z.date()).or(z.literal("")),
+  dateOfJoining: z.string().optional().or(z.date()).or(z.literal("")).or(z.null()),
   profileImage: z.string().optional(),
+  relievingDate: z.string().optional().or(z.date()).or(z.literal("")).or(z.null()),
+  exitReason: optionalShortTextSchema,
+  exitNotes: z
+    .string()
+    .optional()
+    .transform((value) => sanitizeText(value || "", /[^a-zA-Z0-9 .,;!?#_@+\-'()/:&\n-]/g))
+    .pipe(z.string().max(500)),
 });
 
 const userUpdateSchema = signupSchema

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import styled, { createGlobalStyle } from "styled-components";
 import api from "../api";
 import { toast } from "../components/Toast";
@@ -412,13 +412,16 @@ const Page = styled.div`display:grid;gap:16px;`;
 const HeaderRow = styled.div`display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;padding-bottom:1.25rem;border-bottom:1px solid #dfe5ec;h2{margin:0;color:#0d2244;font-size:clamp(1.35rem,2vw,1.6rem);line-height:1.15;letter-spacing:-0.025em}p{margin:.375rem 0 0;color:#5d6b80;font-size:.85rem}`;
 const Actions = styled.div`display:flex;gap:10px;flex-wrap:wrap;`;
 const Button = styled.button`height:38px;padding:0 16px;border-radius:4px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;border:1px solid ${({ $primary }) => ($primary ? "#0254a0" : "#c9d2dd")};background:${({ $primary }) => ($primary ? "#0254a0" : "#fff")};color:${({ $primary }) => ($primary ? "#fff" : "#0d2244")};&:disabled{opacity:.6;cursor:wait}`;
-const Layout = styled.div`display:grid;grid-template-columns:minmax(330px,420px) minmax(0,1fr);gap:20px;align-items:start;@media(max-width:1100px){grid-template-columns:1fr}`;
+const Layout = styled.div`display:grid;grid-template-columns:${({ $view }) => ($view ? "minmax(0,1fr)" : "minmax(330px,420px) minmax(0,1fr)")};gap:20px;align-items:start;@media(max-width:1100px){grid-template-columns:1fr}`;
+const TitleBlock = styled.div`min-width:0;display:grid;gap:10px;`;
+const BackButton = styled.button`justify-self:start;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px 0 10px;border:1px solid #c9d2dd;border-radius:6px;background:#fff;color:#0d2244;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s,color .15s;svg{width:16px;height:16px}&:hover,&:focus-visible{border-color:#0254a0;background:#eef4fb;color:#0254a0;outline:none}@media(pointer:coarse){height:40px}`;
+const ModeTag = styled.span`display:inline-flex;align-items:center;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:.68rem;vertical-align:middle;background:${({ $edit }) => ($edit ? "#f3ecff" : "#eef4fb")};color:${({ $edit }) => ($edit ? "#6d28d9" : "#0254a0")};`;
 const FormPanel = styled.form`display:grid;gap:16px;padding:18px;border:1px solid #dfe5ec;border-radius:8px;background:#fff;`;
 const Group = styled.fieldset`display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;border:0;min-width:0;legend{grid-column:1/-1;margin-bottom:10px;padding:0;color:#0d2244;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em}`;
 const Field = styled.label`display:grid;gap:6px;min-width:0;color:#0d2244;font-size:.72rem;font-weight:700;grid-column:${({ $full }) => ($full ? "1/-1" : "auto")};input,select,textarea{width:100%;box-sizing:border-box;border:1px solid #c9d2dd;border-radius:4px;padding:0 10px;color:#2a3a55;background:#fff;font:inherit;font-size:.8rem;font-weight:400;outline:none}input,select{height:38px}textarea{min-height:84px;padding-top:9px;resize:vertical;line-height:1.45}input:focus,select:focus,textarea:focus{border-color:#0254a0;box-shadow:0 0 0 3px rgba(2,84,160,.15)}small{color:#5d6b80;font-weight:400}`;
 const ItemCard = styled.div`grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;border:1px solid #dfe5ec;border-radius:8px;background:#f6f8fb;.head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;color:#0d2244;font-size:.74rem;font-weight:800}.remove{border:0;background:none;color:#b42318;font:inherit;font-size:.72rem;font-weight:700;cursor:pointer}`;
 const LinkButton = styled.button`grid-column:1/-1;height:36px;border:1px dashed #9fb3cc;border-radius:4px;background:#fff;color:#0254a0;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer`;
-const PreviewPanel = styled.div`position:sticky;top:84px;min-width:0;padding:16px;border:1px solid #dfe5ec;border-radius:8px;background:#e9eef5;@media(max-width:1100px){position:static}`;
+const PreviewPanel = styled.div`${({ $view }) => ($view ? "width:100%;max-width:960px;justify-self:center;box-sizing:border-box;" : "")}position:sticky;top:84px;min-width:0;padding:16px;border:1px solid #dfe5ec;border-radius:8px;background:#e9eef5;@media(max-width:1100px){position:static}`;
 const PreviewViewport = styled.div`position:relative;width:100%;overflow:hidden;`;
 const PreviewScaler = styled.div`position:absolute;left:0;top:0;transform-origin:top left;box-shadow:0 2px 10px rgba(13,34,68,.15);`;
 const PreviewActions = styled.div`display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:12px 14px;border:1px solid #dfe5ec;border-radius:8px;background:#fff;.file{min-width:0;color:#5d6b80;font-size:.72rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file b{color:#0d2244}.buttons{display:flex;gap:8px;flex-wrap:wrap}`;
@@ -440,6 +443,9 @@ export const useInvoiceFont = () => {
 export default function Invoices() {
   const { id = "new" } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // A saved invoice opens read-only (view); "Edit" or a new invoice shows the form (edit).
+  const editing = id === "new" || searchParams.get("mode") === "edit";
   const [invoice, setInvoice] = useState(blankInvoice);
   const [loading, setLoading] = useState(id !== "new");
   const [clients, setClients] = useState([]);
@@ -582,7 +588,13 @@ export default function Invoices() {
   };
 
   // Saves (creates or updates) the invoice. Returns true when it is stored on the server.
-  const saveInvoice = async ({ quiet = false } = {}) => {
+  const saveInvoice = async ({ quiet = false, view = false } = {}) => {
+    // Nothing changed since the last save (always so in view mode): no need to save again.
+    if (invoice.savedId && !isDirty) {
+      savedIdRef.current = invoice.savedId;
+      if (view) navigate(`/admin/invoices/${invoice.savedId}`, { replace: true });
+      return true;
+    }
     const problem = validate();
     if (problem) {
       toast.error(problem);
@@ -601,7 +613,9 @@ export default function Invoices() {
     setInvoice((prev) => ({ ...prev, savedId }));
     setLastSaved(JSON.stringify({ ...payload, savedId }));
     justSavedId.current = savedId;
-    if (id !== savedId) navigate(`/admin/invoices/${savedId}`, { replace: true });
+    // After "Save" show the finished invoice; saving on the way to a download / share / print keeps the form open.
+    if (view) navigate(`/admin/invoices/${savedId}`, { replace: true });
+    else if (id !== savedId) navigate(`/admin/invoices/${savedId}?mode=edit`, { replace: true });
     rememberSerial(invoice.invoiceNumber);
     if (!quiet) toast.success(`Saved ${invoice.invoiceNumber} for ${invoice.billName}`);
     return true;
@@ -610,7 +624,7 @@ export default function Invoices() {
   const handleSave = async () => {
     setBusy("save");
     try {
-      await saveInvoice();
+      await saveInvoice({ view: true });
     } finally {
       setBusy("");
     }
@@ -696,25 +710,52 @@ export default function Invoices() {
     }
   };
 
+  // Back: from the form of a saved invoice to its view; otherwise to the list.
+  const goBack = () => {
+    const unsaved = invoice.savedId
+      ? isDirty
+      : Boolean(invoice.billName.trim() || invoice.items.some((it) => Number(it.amount) > 0));
+    if (editing && unsaved && !window.confirm("Leave without saving your changes?")) return;
+    if (editing && invoice.savedId) navigate(`/admin/invoices/${invoice.savedId}`);
+    else navigate("/admin/invoices");
+  };
+  const openEditor = () => navigate(`/admin/invoices/${invoice.savedId || id}?mode=edit`);
+  const backLabel = editing && invoice.savedId ? "Back to invoice" : "Back to invoices";
+
   return (
     <Page>
       <InvoiceWeights />
       <HeaderRow>
-        <div>
-          <h2>
-            {invoice.savedId ? `Invoice ${invoice.invoiceNumber}` : "Generate Invoice"}
-            {invoice.savedId && <SavedBadge $dirty={isDirty}>{isDirty ? "Unsaved changes" : "Saved"}</SavedBadge>}
-          </h2>
-          <p>Fill in the details on the left. The tax invoice updates live on the right.</p>
-        </div>
+        <TitleBlock>
+          <BackButton type="button" onClick={goBack} aria-label={backLabel}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></svg>
+            {backLabel}
+          </BackButton>
+          <div>
+            <h2>
+              {!invoice.savedId ? "Generate Invoice" : `${editing ? "Edit invoice" : "Invoice"} ${invoice.invoiceNumber}`}
+              {invoice.savedId && !editing && <ModeTag>View only</ModeTag>}
+              {invoice.savedId && editing && <SavedBadge $dirty={isDirty}>{isDirty ? "Unsaved changes" : "Saved"}</SavedBadge>}
+            </h2>
+            <p>
+              {editing
+                ? "Fill in the details on the left. The tax invoice updates live on the right."
+                : [invoice.billName, invoice.invoiceDate && `Dated ${formatDate(invoice.invoiceDate)}`].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+        </TitleBlock>
         <Actions>
-          <Button type="button" onClick={() => navigate("/admin/invoices")}>← All invoices</Button>
-          <Button type="button" onClick={resetInvoice}>New invoice</Button>
+          {editing ? (
+            <Button type="button" onClick={resetInvoice}>New invoice</Button>
+          ) : (
+            <Button type="button" $primary onClick={openEditor} disabled={loading}>Edit invoice</Button>
+          )}
         </Actions>
       </HeaderRow>
 
       {loading ? <Loading>Loading invoice…</Loading> : null}
-      <Layout style={loading ? { display: "none" } : undefined}>
+      <Layout $view={!editing} style={loading ? { display: "none" } : undefined}>
+        {editing && (
         <FormPanel onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
           <Group>
             <legend>Invoice</legend>
@@ -834,8 +875,9 @@ export default function Invoices() {
             </Field>
           </Group>
         </FormPanel>
+        )}
 
-        <PreviewPanel>
+        <PreviewPanel $view={!editing}>
           <PreviewViewport ref={viewportRef} style={{ height: `${docHeight * scale}px` }}>
             <PreviewScaler style={{ transform: `scale(${scale})` }}>
               <div ref={docRef}>
@@ -846,9 +888,13 @@ export default function Invoices() {
           <PreviewActions>
             <span className="file" title={`${fileName}.pdf`}>File: <b>{fileName}.pdf</b></span>
             <span className="buttons">
-              <Button type="button" onClick={handleSave} disabled={!!busy}>
-                {busy === "save" ? "Saving…" : invoice.savedId && !isDirty ? "Saved" : "Save"}
-              </Button>
+              {editing ? (
+                <Button type="button" onClick={handleSave} disabled={!!busy}>
+                  {busy === "save" ? "Saving…" : invoice.savedId && !isDirty ? "Saved" : "Save"}
+                </Button>
+              ) : (
+                <Button type="button" onClick={openEditor} disabled={!!busy}>Edit</Button>
+              )}
               <Button type="button" onClick={handleDownload} disabled={!!busy}>
                 {busy === "download" ? "Preparing PDF…" : "Download PDF"}
               </Button>

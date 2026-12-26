@@ -30,9 +30,14 @@ const adminSchema = new mongoose.Schema(
     otpExpires: { type: Date },
     status: {
       type: String,
-      enum: ["Active", "Inactive", "Suspended", "Pending"],
+      // Relieved = no longer with the firm (resigned, transferred, retired…). The record is
+      // kept for history; a relieved employee cannot sign in and is not on the website.
+      enum: ["Active", "Inactive", "Suspended", "Pending", "Relieved"],
       default: "Active",
     },
+    relievingDate: { type: Date, default: null },
+    exitReason: { type: String, trim: true, default: "" },
+    exitNotes: { type: String, trim: true, default: "" },
     profileImage: { type: String, default: "" },
     profileImagePublicId: { type: String, default: "" },
     lastLogin: Date,

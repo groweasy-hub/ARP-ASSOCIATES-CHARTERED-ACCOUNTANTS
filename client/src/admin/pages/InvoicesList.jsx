@@ -122,14 +122,16 @@ export default function InvoicesList() {
     setInvoices((prev) => prev.filter((inv) => inv._id !== doc._id));
   };
 
+  // Clicking an invoice shows it read-only; "Edit" opens the form.
   const open = (doc) => navigate(`/admin/invoices/${doc._id}`);
+  const edit = (doc) => navigate(`/admin/invoices/${doc._id}?mode=edit`);
 
   return (
     <Page>
       <HeaderRow>
         <div>
           <h2>Invoices</h2>
-          <p>All saved and generated tax invoices. Open one to view, print or download it.</p>
+          <p>All saved and generated tax invoices. Click an invoice to view it, or use Edit to change it.</p>
         </div>
         <Controls>
           <Search
@@ -168,7 +170,20 @@ export default function InvoicesList() {
               <span />
             </Row>
             {invoices.map((inv) => (
-              <Row className="item" key={inv._id} onClick={() => open(inv)}>
+              <Row
+                className="item"
+                key={inv._id}
+                role="link"
+                tabIndex={0}
+                aria-label={`View ${inv.invoiceNumber} for ${inv.billName}`}
+                onClick={() => open(inv)}
+                onKeyDown={(e) => {
+                  if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                    e.preventDefault();
+                    open(inv);
+                  }
+                }}
+              >
                 <span className="num">{inv.invoiceNumber}</span>
                 <span className="client">
                   <b>{inv.billName}</b>
@@ -178,7 +193,7 @@ export default function InvoicesList() {
                 <span className="r total">₹ {money(inv.total)}</span>
                 <span className={`r ${Number(inv.balance) > 0 ? "due" : "paid"}`}>₹ {money(inv.balance)}</span>
                 <span className="acts" onClick={(e) => e.stopPropagation()}>
-                  <SmallButton type="button" onClick={() => open(inv)}>Open</SmallButton>
+                  <SmallButton type="button" aria-label={`Edit ${inv.invoiceNumber}`} onClick={() => edit(inv)}>Edit</SmallButton>
                   <SmallButton type="button" $danger onClick={() => setToDelete(inv)}>Delete</SmallButton>
                   <IconButton
                     type="button"

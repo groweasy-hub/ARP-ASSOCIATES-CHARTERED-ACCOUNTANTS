@@ -139,7 +139,7 @@ export default function Reminders() {
       if (res.success) {
         setEmployees(
           (res.users || []).filter(
-            (user) => user.role !== "SUPER_ADMIN" && user.status !== "Inactive",
+            (user) => user.role !== "SUPER_ADMIN" && user.status === "Active",
           ),
         );
       }
