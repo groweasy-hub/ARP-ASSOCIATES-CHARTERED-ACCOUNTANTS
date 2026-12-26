@@ -428,6 +428,14 @@ export const Avatar = styled.span`
     linear-gradient(135deg, #0d2244 0%, #0254a0 100%);
   border-radius: 50%;
   flex: 0 0 auto;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
     width: ${({ $large }) => ($large ? "64px" : "44px")};
@@ -647,4 +655,11 @@ export const ValueCard = styled.article`
       line-height: 1.4;
     }
   }
+`;
+
+export const MemberNote = styled.p`
+  margin: 0;
+  padding: 22px 4px;
+  color: #33425e;
+  font-size: ${({ theme }) => theme.typography.size.sm};
 `;

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLinkedinIn } from "@fortawesome/free-brands-svg-icons";
 
@@ -7,6 +8,7 @@ import {
   partners,
   teamStats,
 } from "../../data/details";
+import { apiBase } from "../../apiBase";
 import {
   Avatar,
   DottedDecor,
@@ -16,6 +18,7 @@ import {
   HeroTitle,
   LinkedInLink,
   MemberItem,
+  MemberNote,
   PartnerAvatar,
   PartnerAvatarImage,
   PartnerCard,
@@ -32,7 +35,58 @@ import {
   TeamPage,
 } from "./Team.styles";
 
+// The Hyderabad Team comes from the Employees list in the admin panel, so adding,
+// editing, deactivating or deleting an employee there updates this page.
+// The Kolkata Team and the partners stay as written in data/details.js.
+const LIVE_TEAM = "Hyderabad Team";
+const TEAM_CACHE_KEY = "arp-team-hyderabad";
+
+const readCachedTeam = () => {
+  try {
+    const list = JSON.parse(window.localStorage.getItem(TEAM_CACHE_KEY) || "null");
+    return Array.isArray(list) ? list : null;
+  } catch {
+    return null;
+  }
+};
+
+function useLiveTeam() {
+  // Show the last list this browser saw straight away, then refresh it.
+  const [members, setMembers] = useState(readCachedTeam);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${apiBase()}/public/team`, { signal: controller.signal, cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+      .then((data) => {
+        if (!Array.isArray(data?.members)) throw new Error("Unexpected reply");
+        setMembers(data.members);
+        setFailed(false);
+        try {
+          window.localStorage.setItem(TEAM_CACHE_KEY, JSON.stringify(data.members));
+        } catch {
+          /* storage full or blocked: the list still shows */
+        }
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") setFailed(true);
+      });
+    return () => controller.abort();
+  }, []);
+
+  return { members, failed };
+}
+
 function Team() {
+  const live = useLiveTeam();
+  const teams = officeTeams.map((team) => {
+    if (team.name !== LIVE_TEAM) return team;
+    // Server unreachable and nothing seen before: fall back to the written list.
+    const members = live.members || (live.failed ? team.members : null);
+    return { ...team, members };
+  });
+
   return (
     <TeamPage aria-labelledby="team-title">
       <TeamHero>
@@ -95,7 +149,7 @@ function Team() {
       </SectionHeader>
 
       <TeamGrid>
-        {officeTeams.map((team) => (
+        {teams.map((team) => (
           <TeamCard key={team.name}>
             <TeamCardHeader>
               <span aria-hidden="true">
@@ -110,9 +164,13 @@ function Team() {
               </div>
             </TeamCardHeader>
 
-            {team.members.map((member) => (
-              <MemberItem key={`${team.name}-${member.name}`}>
-                <Avatar>{member.initials}</Avatar>
+            {team.members === null && <MemberNote role="status">Loading team…</MemberNote>}
+            {team.members?.length === 0 && <MemberNote>Team details will be updated soon.</MemberNote>}
+            {team.members?.map((member) => (
+              <MemberItem key={`${team.name}-${member.id || member.name}`}>
+                <Avatar>
+                  {member.image ? <img src={member.image} alt="" loading="lazy" /> : member.initials}
+                </Avatar>
                 <div>
                   <h3>{member.name}</h3>
                   <p>{member.role}</p>

@@ -57,6 +57,7 @@ app.use("/api/tasks", require("./routes/tasks"));
 app.use("/api/billing", require("./routes/billing"));
 app.use("/api/invoices", require("./routes/invoices"));
 app.use("/api/public/invoices", require("./routes/publicInvoices"));
+app.use("/api/public/team", require("./routes/publicTeam"));
 app.use("/api/notifications", require("./routes/notifications"));
 app.use("/api/push", require("./routes/push"));
 
