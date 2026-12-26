@@ -68,6 +68,34 @@ const getTransporter = () => {
   });
 };
 
+/*
+ * Mail failures all used to read "the email server did not accept the message".
+ * These helpers say which of the real causes it was, so it can be fixed.
+ */
+const MAIL_ERROR_CODES = ["EAUTH", "ECONNECTION", "ETIMEDOUT", "ESOCKET", "EDNS", "ECONNREFUSED", "ECONNRESET", "EENVELOPE", "EMESSAGE", "EPROTOCOL"];
+
+const isMailError = (err) =>
+  Boolean(err) && (MAIL_ERROR_CODES.includes(err.code) || Boolean(err.command && err.responseCode));
+
+const describeMailError = (err = {}) => {
+  const code = err.code || "";
+  const reply = String(err.response || err.message || "");
+  const where = `${process.env.EMAIL_HOST || "the mail server"}:${process.env.EMAIL_PORT || "?"}`;
+
+  if (/limit|quota|too many|rate/i.test(reply) || [421, 450, 451, 452, 454].includes(err.responseCode)) {
+    return "Gmail has paused sending from this account (daily sending limit or too many messages). Please try again later; Gmail usually lifts this within 24 hours.";
+  }
+  if (code === "EAUTH" || err.responseCode === 535 || err.responseCode === 534) {
+    return "Gmail refused the sign-in. Check EMAIL_USER and EMAIL_PASS (a 16-character Google app password) in the server's environment settings.";
+  }
+  if (["ETIMEDOUT", "ECONNECTION", "ESOCKET", "ECONNREFUSED", "ECONNRESET", "EDNS"].includes(code)) {
+    return `The server could not connect to ${where}. The hosting provider is most likely blocking outgoing email on this port (Render's free plan blocks ports 25, 465 and 587).`;
+  }
+  if (code === "EENVELOPE") return "One of the email addresses was rejected. Please check the addresses and try again.";
+  if (code === "EMESSAGE" || err.responseCode === 552) return "The email was rejected, for example because the attachment is too large.";
+  return `The email server rejected the message${err.responseCode ? ` (${err.responseCode})` : ""}. Please try again in a moment.`;
+};
+
 const escapeHtml = (value = "") =>
   String(value)
     .replace(/&/g, "&amp;")
@@ -572,4 +600,6 @@ module.exports = {
   sendSecurityAlertEmail,
   getMissingEmailSettings,
   isEmailConfigured,
+  isMailError,
+  describeMailError,
 };

@@ -29,6 +29,9 @@ exports.createLead = async (req, res, next) => {
     ]);
 
     const failedEmails = emailResults.filter((result) => result.status === "rejected");
+    failedEmails.forEach(({ reason }) =>
+      console.error("[lead-email-failed]", reason?.code, reason?.responseCode || "", reason?.message)
+    );
     if (failedEmails.length === emailResults.length) {
       return res.status(502).json({
         success: false,

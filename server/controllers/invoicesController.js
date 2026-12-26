@@ -5,7 +5,7 @@ const Notification = require("../models/Notification");
 const { writeAudit } = require("../utils/audit");
 const { publicInvoiceUrl } = require("../utils/publicUrl");
 const { emailSubject, emailText, invoiceFacts, whatsappMessage } = require("../utils/invoiceMessage");
-const { isEmailConfigured, sendInvoiceEmail } = require("../config/email");
+const { isEmailConfigured, sendInvoiceEmail, isMailError, describeMailError } = require("../config/email");
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const toNumber = (v) => {
@@ -283,12 +283,10 @@ exports.emailInvoice = async (req, res, next) => {
     res.json({ success: true, message: `Invoice emailed to ${to.join(", ")}` });
   } catch (err) {
     if (err?.code === "EMAIL_CONFIG_MISSING") return res.status(503).json({ success: false, message: "Email is not set up on the server yet." });
-    // Any mail-transport failure (refused login, unreachable or blocked SMTP port, timeout,
-    // DNS) gets a clear 502 instead of a generic 500, with the real cause in the logs.
-    const MAIL_ERRORS = ["EAUTH", "ECONNECTION", "ETIMEDOUT", "ESOCKET", "EDNS", "ECONNREFUSED", "ECONNRESET", "EENVELOPE", "EMESSAGE"];
-    if (err?.responseCode || MAIL_ERRORS.includes(err?.code)) {
-      console.error("[invoice-email-failed]", err.code, err.message);
-      return res.status(502).json({ success: false, message: "The email server did not accept the message. Please try again in a moment." });
+    // Say which mail problem it was (blocked port, wrong password, Gmail limit…).
+    if (isMailError(err)) {
+      console.error("[invoice-email-failed]", err.code, err.responseCode || "", err.message);
+      return res.status(502).json({ success: false, message: describeMailError(err), reason: err.code || "EMAIL_FAILED" });
     }
     next(err);
   }

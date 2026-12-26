@@ -1,7 +1,15 @@
 // Turns any error into a JSON answer. Known client mistakes get a 4xx status and a plain
 // message; unexpected errors are logged and, in production, reported without internals.
+const { isMailError, describeMailError } = require("../config/email");
+
 const errorHandler = (err, req, res, next) => {
   if (res.headersSent) return next(err);
+
+  // Email failures anywhere (OTP, password reset…) explain their real cause.
+  if (isMailError(err)) {
+    console.error("[email-failed]", req.method, req.originalUrl, err.code, err.responseCode || "", err.message);
+    return res.status(502).json({ success: false, message: describeMailError(err), reason: err.code || "EMAIL_FAILED" });
+  }
 
   let status = err.statusCode || err.status || 500;
   let message = err.message || "Internal Server Error";
