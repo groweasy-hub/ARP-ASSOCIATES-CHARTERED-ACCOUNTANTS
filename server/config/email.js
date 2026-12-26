@@ -34,14 +34,8 @@ const requiredEmailSettings = [
   "ADMIN_EMAIL",
 ];
 
-// With BREVO_API_KEY set, mail goes out through Brevo's HTTPS API (port 443), so the SMTP
-// settings are not needed. Hosts such as Render's free plan block outgoing SMTP ports.
-const usesBrevo = () => Boolean(String(process.env.BREVO_API_KEY || "").trim());
-
 const getMissingEmailSettings = () =>
-  (usesBrevo() ? ["EMAIL_FROM", "ADMIN_EMAIL"] : requiredEmailSettings).filter(
-    (key) => !String(process.env[key] || "").trim(),
-  );
+  requiredEmailSettings.filter((key) => !String(process.env[key] || "").trim());
 
 const isEmailConfigured = () => getMissingEmailSettings().length === 0;
 
@@ -72,75 +66,6 @@ const getTransporter = () => {
     greetingTimeout: 10000,
     socketTimeout: 30000,
   });
-};
-
-// "ARP Associates <office@example.com>" or a bare address -> { name, email }
-const parseAddress = (value = "") => {
-  const text = String(value).trim();
-  const match = text.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
-  if (match) return { name: match[1].trim() || undefined, email: match[2].trim() };
-  return { email: text };
-};
-
-const addressList = (value) =>
-  String(value || "")
-    .split(/[,;]/)
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .map(parseAddress);
-
-const sendWithBrevo = async (mail) => {
-  const sender = parseAddress(mail.from);
-  const payload = {
-    sender: { email: sender.email, name: sender.name || brand.shortName },
-    to: addressList(mail.to),
-    subject: mail.subject,
-    ...(mail.cc ? { cc: addressList(mail.cc) } : {}),
-    ...(mail.replyTo ? { replyTo: parseAddress(mail.replyTo) } : {}),
-    ...(mail.html ? { htmlContent: mail.html } : {}),
-    ...(mail.text ? { textContent: mail.text } : {}),
-    ...(mail.attachments?.length
-      ? {
-          attachment: mail.attachments.map((file) => ({
-            name: file.filename,
-            content: Buffer.from(file.content).toString("base64"),
-          })),
-        }
-      : {}),
-  };
-
-  let response;
-  try {
-    response = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: {
-        "api-key": String(process.env.BREVO_API_KEY).trim(),
-        "content-type": "application/json",
-        accept: "application/json",
-      },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(30000),
-    });
-  } catch (cause) {
-    const error = new Error(`Brevo could not be reached: ${cause.message}`);
-    error.code = "ECONNECTION";
-    throw error;
-  }
-
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    const error = new Error(`Brevo rejected the email (${response.status}): ${detail.slice(0, 300)}`);
-    error.code = response.status === 401 ? "EAUTH" : "EMESSAGE";
-    error.responseCode = response.status;
-    throw error;
-  }
-};
-
-// Every email the server sends goes through here.
-const deliver = async (mail) => {
-  assertEmailConfigured();
-  if (usesBrevo()) return sendWithBrevo(mail);
-  return getTransporter().sendMail(mail);
 };
 
 const escapeHtml = (value = "") =>
@@ -432,7 +357,7 @@ const buildOtpHtml = ({ name, otp, purpose }) => {
 };
 
 const sendAdminNotification = async (lead) => {
-  await deliver({
+  await getTransporter().sendMail({
     from: process.env.EMAIL_FROM,
     to: process.env.ADMIN_EMAIL,
     subject: `New Lead: ${String(lead.subject || "").replace(/[\r\n]/g, " ")}`,
@@ -456,7 +381,7 @@ const sendAdminNotification = async (lead) => {
 };
 
 const sendCustomerAcknowledgement = async (lead) => {
-  await deliver({
+  await getTransporter().sendMail({
     from: process.env.EMAIL_FROM,
     to: lead.email,
     subject: "Thank You for Contacting Us - ARP Associates",
@@ -465,7 +390,7 @@ const sendCustomerAcknowledgement = async (lead) => {
 };
 
 const sendOtpEmail = async ({ to, name, otp, purpose }) => {
-  await deliver({
+  await getTransporter().sendMail({
     from: process.env.EMAIL_FROM,
     to,
     subject: `ARP Associates OTP for ${String(purpose || "verification").replace(/[\r\n]/g, " ")}`,
@@ -476,7 +401,7 @@ const sendOtpEmail = async ({ to, name, otp, purpose }) => {
 const sendSecurityAlertEmail = async ({ to, name, resetLink }) => {
   const safeName = escapeHtml(name || "User");
   const safeResetLink = escapeHtml(resetLink || brand.website);
-  await deliver({
+  await getTransporter().sendMail({
     from: process.env.EMAIL_FROM,
     to,
     subject: "ARP Associates account security notice",
@@ -625,7 +550,7 @@ const buildInvoiceEmailHtml = ({ facts, link }) => {
 
 // Sends the invoice to the client with the PDF attached and the public link in the body.
 const sendInvoiceEmail = async ({ to, cc, subject, text, facts, link, attachment }) => {
-  await deliver({
+  await getTransporter().sendMail({
     from: process.env.EMAIL_FROM,
     to,
     ...(cc ? { cc } : {}),
